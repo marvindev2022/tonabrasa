@@ -1,3 +1,4 @@
+import { encryptPasswords } from '../../../store-web/src/features/encrypt-passwords';
 import { accessToken } from '../../../store-web/src/features/session';
 
 export interface Staff {
@@ -11,7 +12,7 @@ const call = async (path: string, method: string, body?: object) => {
   const response = await fetch(`${import.meta.env.VITE_AUTH_URL}/staff${path}`, {
     method,
     headers: { authorization: `Bearer ${token}`, ...(body && { 'content-type': 'application/json' }) },
-    body: body && JSON.stringify(body),
+    body: body && JSON.stringify(await encryptPasswords(import.meta.env.VITE_AUTH_URL, body)),
   });
   if (!response.ok) throw new Error(response.status === 409 ? 'Já existe uma conta com este e-mail.' : 'Não foi possível salvar.');
   return response;

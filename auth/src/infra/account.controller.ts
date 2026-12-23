@@ -4,6 +4,7 @@ import { Request, Response } from 'express';
 import { AccountService } from '../app/account.service.js';
 import { CustomerGuard, CustomerId } from './customer.guard.js';
 import { keepRefreshToken } from './refresh-cookie.js';
+import { DecryptPasswords } from './password-cipher.js';
 
 const FREQUENT = { default: { limit: 60, ttl: 60_000 } };
 
@@ -28,7 +29,7 @@ export class AccountController {
   @HttpCode(200)
   async changePassword(
     @CustomerId() id: string,
-    @Body() body: unknown,
+    @Body(DecryptPasswords) body: unknown,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
@@ -43,7 +44,7 @@ export class AccountController {
 
   @Post('delete')
   @HttpCode(204)
-  delete(@CustomerId() id: string, @Body() body: unknown) {
+  delete(@CustomerId() id: string, @Body(DecryptPasswords) body: unknown) {
     return this.service.delete(id, body);
   }
 }

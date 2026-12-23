@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { StaffService } from '../app/staff.service.js';
 import { CustomerGuard, CustomerId } from './customer.guard.js';
+import { DecryptPasswords } from './password-cipher.js';
 
 @UseGuards(CustomerGuard)
 @Controller('staff')
@@ -13,7 +14,7 @@ export class StaffController {
   }
 
   @Post()
-  create(@CustomerId() adminId: string, @Body() body: unknown) {
+  create(@CustomerId() adminId: string, @Body(DecryptPasswords) body: unknown) {
     return this.service.create(adminId, body);
   }
 
