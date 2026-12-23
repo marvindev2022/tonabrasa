@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Skeleton } from '../../../store-web/src/components/skeleton';
+import { formatMoney } from '../../../store-web/src/features/money';
 import { PriceRow } from '../components/price-row';
 import { updateProduct } from '../features/catalog-api';
-import { costOf, defaultTargetOf, healthLabels, healthOf, metricsOf } from '../features/pricing';
+import { costOf, defaultTargetOf, healthLabels, healthOf, metricsOf, priceFixes } from '../features/pricing';
 import { useCatalog } from '../features/use-catalog';
 
 const targetKey = (categoryId: string) => `targetCmv:${categoryId}`;
@@ -29,6 +30,16 @@ export const PricingPage = () => {
     return healthOf(cmv, targetOf(product.categoryId));
   });
 
+  const fixes = priceFixes(catalog.products, targetOf);
+
+  const applyFixes = () => {
+    const list = fixes.map(({ name, fromCents, priceCents }) => `${name}: ${formatMoney(fromCents)} → ${formatMoney(priceCents)}`);
+    if (!window.confirm(`Mudar estes preços?\n\n${list.join('\n')}`)) return;
+    void change(async () => {
+      for (const { id, priceCents } of fixes) await updateProduct(id, { priceCents });
+    });
+  };
+
   return (
     <>
       <ul className="health-summary">
@@ -38,6 +49,11 @@ export const PricingPage = () => {
           </li>
         ))}
       </ul>
+      {fixes.length > 0 && (
+        <button type="button" className="button" disabled={pending} onClick={applyFixes}>
+          Aplicar preço sugerido em {fixes.length} {fixes.length === 1 ? 'item' : 'itens'}
+        </button>
+      )}
       <dl className="glossary">
         <div>
           <dt>CMV</dt>
@@ -80,7 +96,7 @@ export const PricingPage = () => {
                   .filter((product) => product.categoryId === category.id)
                   .map((product) => (
                     <PriceRow
-                      key={product.id}
+                      key={`${product.id}:${product.priceCents}`}
                       product={product}
                       costCents={costOf(product, catalog.products)}
                       targetCmv={targetOf(category.id)}

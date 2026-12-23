@@ -52,7 +52,7 @@ export const CartModal = ({ menu, cart, changeQuantity, chooseSides, observe, se
                   <strong>{formatPrice(item.totalCents)}</strong>
                 </div>
                 <p className={item.available ? 'muted' : 'error'}>
-                  {item.available ? `${formatPrice(item.unitPriceCents)} cada` : 'Indisponível, fora do total'}
+                  {item.available ? `${formatPrice(item.unitPriceCents)} cada` : 'Esgotado. Remova para finalizar o pedido.'}
                 </p>
                 {sidesOf(item.productId) > 0 && sideOptions.length > 0 && (
                   <SidePicker
