@@ -38,6 +38,12 @@ export class StoreInfoType {
 
   @Field()
   document!: string;
+
+  @Field(() => Int)
+  deliveryBaseCents!: number;
+
+  @Field(() => Int)
+  deliveryPerKmCents!: number;
 }
 
 @ObjectType('StoreSettings')
@@ -68,6 +74,15 @@ export class StoreSettingsType {
 
   @Field()
   pixCity!: string;
+
+  @Field()
+  location!: string;
+
+  @Field(() => Int)
+  deliveryBaseCents!: number;
+
+  @Field(() => Int)
+  deliveryPerKmCents!: number;
 }
 
 @InputType()
@@ -98,6 +113,15 @@ export class StoreSettingsInput {
 
   @Field()
   pixCity!: string;
+
+  @Field({ nullable: true })
+  location?: string;
+
+  @Field(() => Int, { nullable: true })
+  deliveryBaseCents?: number;
+
+  @Field(() => Int, { nullable: true })
+  deliveryPerKmCents?: number;
 }
 
 @ObjectType('Expense')

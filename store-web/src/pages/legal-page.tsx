@@ -8,7 +8,7 @@ const documents = {
     sections: [
       ['Quais dados guardamos', 'Nome, e-mail, celular, endereços de entrega e o histórico dos seus pedidos. No balcão, o celular informado serve para a fidelidade. Se você ativar as notificações, o número e o status do pedido passam pelo serviço de avisos do seu navegador. A senha é guardada de forma cifrada e irreversível.'],
       ['Para que usamos', 'Para identificar você, preparar e entregar os pedidos, avisar sobre o andamento e calcular o desconto de fidelidade.'],
-      ['Com quem compartilhamos', 'Não vendemos seus dados. Ao digitar o CEP, ele é enviado ao serviço ViaCEP para preencher o endereço.'],
+      ['Com quem compartilhamos', 'Não vendemos seus dados. Ao digitar o CEP, ele é enviado ao serviço ViaCEP para preencher o endereço. Na entrega, a rua, o número e a cidade são enviados ao OpenStreetMap para calcular a distância.'],
       ['Seus direitos', 'Você pode ver e corrigir seus dados e excluir a conta em Minha conta. Pedidos já feitos são mantidos sem identificação, para os registros da loja.'],
     ],
   },

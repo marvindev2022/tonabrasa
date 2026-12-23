@@ -63,6 +63,9 @@ model Address {
   district   String
   city       String
   state      String
+  latitude       Float?
+  longitude      Float?
+  distanceMeters Int?     @map("distance_meters")
   isDefault  Boolean  @default(false) @map("is_default")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
@@ -81,6 +84,9 @@ model StoreSettings {
   pixKey    String  @default("") @map("pix_key")
   pixName   String  @default("") @map("pix_name")
   pixCity   String  @default("") @map("pix_city")
+  location           String @default("")
+  deliveryBaseCents  Int    @default(0) @map("delivery_base_cents")
+  deliveryPerKmCents Int    @default(0) @map("delivery_per_km_cents")
 
   @@map("store_settings")
 }
@@ -113,6 +119,9 @@ model Order {
   customerPhone    String               @map("customer_phone")
   fulfillment      String
   address          String?
+  latitude         Float?
+  longitude        Float?
+  distanceMeters   Int?                 @map("distance_meters")
   status           String               @default("pending_payment")
   subtotalCents    Int                  @map("subtotal_cents")
   deliveryFeeCents Int                  @map("delivery_fee_cents")

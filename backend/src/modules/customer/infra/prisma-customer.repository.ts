@@ -23,7 +23,7 @@ export class PrismaCustomerRepository extends CustomerRepository {
   updateAddress(userId: string, id: string, { isDefault, ...data }: AddressData): Promise<Address> {
     return this.prisma.address.update({
       where: { id, userId },
-      data: isDefault ? { ...data, isDefault } : data,
+      data: { ...data, ...(isDefault && { isDefault }), latitude: null, longitude: null, distanceMeters: null },
     });
   }
 

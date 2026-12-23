@@ -1,7 +1,8 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { parse } from '../../../shared/validation/parse.js';
 import {
   nextStatuses,
+  findZone,
   isRelease,
   jumpedOrder,
   MAX_CODE_ATTEMPTS,
@@ -17,6 +18,8 @@ import {
 import { buildCustomerInsights } from '../domain/customer-insights.js';
 import { buildReport, periodSchema, salesOf } from '../domain/report.js';
 import { StoreService } from '../../store/app/store.service.js';
+import { deliveryFee } from '../../store/domain/delivery-fee.js';
+import { RouteMap } from '../infra/route-map.js';
 import { OrderRepository } from './order.repository.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,7 +34,30 @@ export class OrderService {
   constructor(
     private readonly orders: OrderRepository,
     private readonly store: StoreService,
+    private readonly routes: RouteMap,
   ) {}
+
+  async deliveryQuote(addressId: string, viewerId: string | null) {
+    const address = await this.measured(required(viewerId), parse(orderIdSchema, addressId));
+    if (!address) throw new NotFoundException('Address not found');
+    const zone = findZone(await this.orders.deliveryZones(), address.district);
+    if (!zone) return { feeCents: null, distanceMeters: null };
+    const settings = await this.store.settings();
+    return {
+      feeCents: deliveryFee(settings, zone.feeCents, address.distanceMeters),
+      distanceMeters: address.distanceMeters,
+    };
+  }
+
+  private async measured(userId: string, addressId: string) {
+    const address = await this.orders.findAddress(userId, addressId);
+    const { location, deliveryPerKmCents } = await this.store.settings();
+    if (!address || address.distanceMeters !== null || !location || !deliveryPerKmCents) return address;
+    const route = await this.routes.measure(location, address);
+    if (!route) return address;
+    await this.orders.saveRoute(address.id, route);
+    return { ...address, ...route };
+  }
 
   deliveryZones() {
     return this.orders.deliveryZones();
@@ -49,6 +75,7 @@ export class OrderService {
     const userId = required(viewerId);
     const order = parse(placeOrderSchema, input);
     if (!(await this.store.info()).open) throw new ConflictException('Store closed');
+    if (order.fulfillment === 'delivery') await this.measured(userId, order.addressId!);
     return this.orders.place(userId, order);
   }
 

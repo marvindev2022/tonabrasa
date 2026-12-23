@@ -1,3 +1,4 @@
+import { RouteMap } from '../src/modules/order/infra/route-map.js';
 import { describe, expect, it } from 'vitest';
 import { OrderRepository } from '../src/modules/order/app/order.repository.js';
 import { OrderService } from '../src/modules/order/app/order.service.js';
@@ -23,7 +24,7 @@ const serviceWith = (attemptsLeft: number | null) => {
     countCodeAttempt: async () => attemptsLeft,
     advance: async (...args: unknown[]) => confirmed.push(args[4] as boolean) > 0,
   } as unknown as OrderRepository;
-  return { service: new OrderService(repository, {} as StoreService), confirmed };
+  return { service: new OrderService(repository, {} as StoreService, {} as RouteMap), confirmed };
 };
 
 describe('delivery code', () => {

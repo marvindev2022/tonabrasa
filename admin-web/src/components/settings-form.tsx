@@ -1,8 +1,11 @@
 import { FormEvent } from 'react';
 import { Field } from '../../../store-web/src/components/field';
+import { toCents } from '../features/price';
 import { StoreSettings } from '../features/store-api';
 
 const days = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+const amount = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 
 interface SettingsFormProps {
   settings: StoreSettings;
@@ -30,6 +33,9 @@ export const SettingsForm = ({ settings, pending, onSave }: SettingsFormProps) =
       pixKey: text('pixKey'),
       pixName: text('pixName'),
       pixCity: text('pixCity'),
+      location: text('location'),
+      deliveryBaseCents: toCents(text('deliveryBase') || '0'),
+      deliveryPerKmCents: toCents(text('deliveryPerKm') || '0'),
     });
   };
 
@@ -48,6 +54,14 @@ export const SettingsForm = ({ settings, pending, onSave }: SettingsFormProps) =
           <input type="time" name={`close${index}`} aria-label={`${day}: fecha`} defaultValue={settings.hours?.[index]?.close} />
         </div>
       ))}
+      <h2>Entrega por distância</h2>
+      <p className="muted">
+        A taxa é o mínimo mais o valor por km até o cliente. Sem valor por km, vale a taxa do bairro. No Google Maps,
+        clique com o botão direito na loja para copiar o local.
+      </p>
+      <Field label="Local da loja (latitude, longitude)" name="location" defaultValue={settings.location} pattern="-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?" />
+      <Field label="Taxa mínima (R$)" name="deliveryBase" inputMode="decimal" pattern="\d{1,4}([.,]\d{1,2})?" defaultValue={amount(settings.deliveryBaseCents)} />
+      <Field label="Valor por km (R$)" name="deliveryPerKm" inputMode="decimal" pattern="\d{1,4}([.,]\d{1,2})?" defaultValue={amount(settings.deliveryPerKmCents)} />
       <h2>Pix</h2>
       <Field label="Chave Pix (telefone com +55)" name="pixKey" defaultValue={settings.pixKey} maxLength={77} />
       <Field label="Nome do recebedor" name="pixName" defaultValue={settings.pixName} maxLength={25} />

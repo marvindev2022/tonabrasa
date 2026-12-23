@@ -48,6 +48,9 @@ export class StoreService {
   async save(input: unknown): Promise<Settings> {
     const settings = parse(settingsSchema, input);
     const data = { ...settings, hours: settings.hours ?? Prisma.DbNull };
+    if (settings.location !== (await this.settings()).location) {
+      await this.prisma.address.updateMany({ data: { latitude: null, longitude: null, distanceMeters: null } });
+    }
     await this.prisma.storeSettings.upsert({ where: { id: 1 }, create: data, update: data });
     this.events.emit('change');
     return settings;

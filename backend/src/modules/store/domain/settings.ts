@@ -13,6 +13,13 @@ export const settingsSchema = z.object({
   pixKey: text(77),
   pixName: text(25),
   pixCity: text(15),
+  location: z
+    .string()
+    .trim()
+    .regex(/^(-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?)?$/)
+    .default(''),
+  deliveryBaseCents: z.number().int().min(0).max(100_000).default(0),
+  deliveryPerKmCents: z.number().int().min(0).max(100_000).default(0),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
