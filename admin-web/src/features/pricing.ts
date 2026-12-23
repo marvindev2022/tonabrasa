@@ -1,0 +1,46 @@
+import { Product, Purchase } from './catalog-api';
+
+export const metricsOf = (priceCents: number, costCents: number) => ({
+  profitCents: priceCents - costCents,
+  cmv: Math.round((costCents / priceCents) * 100),
+  margin: Math.round(((priceCents - costCents) / priceCents) * 100),
+  markup: costCents ? priceCents / costCents : null,
+});
+
+export const suggestedPrice = (costCents: number, targetCmv: number): number =>
+  Math.ceil((costCents * 100) / targetCmv / 100) * 100 - 10;
+
+export const costOf = (product: Product, products: Product[]): number | null => {
+  if (product.costCents !== null || !product.comboItems.length) return product.costCents;
+  return product.comboItems.reduce<number | null>((total, item) => {
+    const cost = products.find(({ id }) => id === item.productId)?.costCents ?? null;
+    return total === null || cost === null ? null : total + cost * item.quantity;
+  }, 0);
+};
+
+const perUnit = { un: 1, kg: 1000, l: 1000 };
+
+export const purchasedSize = ({ purchaseUnit, packSize }: Purchase): number =>
+  purchaseUnit === 'pct' ? packSize : perUnit[purchaseUnit];
+
+export const portionCost = (purchase: Purchase): number | null =>
+  purchase.purchaseCents === null
+    ? null
+    : Math.round((purchase.purchaseCents * purchase.portionSize) / purchasedSize(purchase));
+
+export const yieldOf = (purchase: Purchase): number => purchasedSize(purchase) / purchase.portionSize;
+
+export const purchaseOf = (product: Product, costCents: number | null): Purchase =>
+  portionCost(product) === costCents
+    ? product
+    : { purchaseUnit: 'un', purchaseCents: costCents, portionSize: 1, packSize: 1 };
+
+const WARNING_MARGIN = 10;
+
+export const healthLabels = { ok: 'Certo', warning: 'Atenção', danger: 'Revisar', unknown: 'Sem custo' };
+
+export const healthOf = (cmv: number | null, targetCmv: number): keyof typeof healthLabels => {
+  if (cmv === null) return 'unknown';
+  if (cmv <= targetCmv) return 'ok';
+  return cmv <= targetCmv + WARNING_MARGIN ? 'warning' : 'danger';
+};
