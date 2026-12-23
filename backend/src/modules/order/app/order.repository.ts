@@ -1,0 +1,24 @@
+import { Loyalty } from '../domain/loyalty.js';
+import { NextStatus, Order, PlaceOrder, Sale, StoreOrder } from '../domain/order.js';
+
+export abstract class OrderRepository {
+  abstract deliveryZones(): Promise<{ neighborhood: string; feeCents: number }[]>;
+  abstract loyalty(userId: string): Promise<Loyalty>;
+  abstract counterLoyalty(phone: string): Promise<Loyalty>;
+  abstract listByUser(userId: string): Promise<Order[]>;
+  abstract place(userId: string, order: PlaceOrder): Promise<Order>;
+  abstract cancelPending(orderId: string, userId: string): Promise<boolean>;
+  abstract listAll(): Promise<StoreOrder[]>;
+  abstract find(orderId: string): Promise<StoreOrder | null>;
+  abstract advance(
+    order: StoreOrder,
+    to: NextStatus,
+    adminId: string,
+    paymentMethod: string | null,
+    codeConfirmed: boolean,
+  ): Promise<boolean>;
+  abstract countCodeAttempt(orderId: string, limit: number): Promise<number | null>;
+  abstract sell(adminId: string, sale: Sale): Promise<StoreOrder>;
+  abstract listSince(since: Date): Promise<StoreOrder[]>;
+  abstract cancelExpired(now: Date): Promise<void>;
+}
