@@ -20,3 +20,7 @@ A loja pequena de comida costuma escolher entre pagar porcentagem por venda em u
 ## Estado
 
 A primeira versão está em desenvolvimento local e o código entra neste repositório por etapas, via pull request. Ainda não há pagamento online nem ambiente publicado.
+
+## Product discovery
+
+As decisões de escopo, o modelo de dados e a exploração da marca estão em [product-discovery-docs](product-discovery-docs/README.md).
