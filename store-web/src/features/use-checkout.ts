@@ -20,11 +20,11 @@ const messages: [RegExp, string][] = [
   [/neighborhood/, 'Ainda não entregamos nesse bairro. Escolha retirada.'],
 ];
 
-export const useCheckout = (itemsTotalCents: number, pixEnabled: boolean, settled: () => Promise<unknown>) => {
+export const useCheckout = (itemsTotalCents: number, onlineEnabled: boolean, settled: () => Promise<unknown>) => {
   const [observation, setObservation] = useState('');
   const [fulfillment, setFulfillment] = useState<Fulfillment>('pickup');
   const [prefersReceipt, setPrefersReceipt] = useState(false);
-  const payOnReceipt = prefersReceipt || !pixEnabled;
+  const payOnReceipt = prefersReceipt || !onlineEnabled;
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [data, setData] = useState<{ profile: Profile; addresses: Address[]; zones: DeliveryZone[]; rewardCents: number } | null>(null);
   const idempotencyKey = useRef(crypto.randomUUID());

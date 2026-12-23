@@ -7,6 +7,7 @@ export interface StoreInfo {
   deliveryPerKmCents: number;
   open: boolean;
   pixEnabled: boolean;
+  cardEnabled: boolean;
   paused: boolean;
   hours: ({ open: string; close: string } | null)[] | null;
   phone: string;
@@ -20,7 +21,7 @@ const REFRESH_MS = 10_000;
 const fetchStoreInfo = async () =>
   (
     await request<{ storeInfo: StoreInfo }>(
-      '{ storeInfo { deliveryBaseCents deliveryPerKmCents open pixEnabled paused hours { open close } phone address legalName document } }',
+      '{ storeInfo { deliveryBaseCents deliveryPerKmCents open pixEnabled cardEnabled paused hours { open close } phone address legalName document } }',
     )
   ).storeInfo;
 

@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter, on } from 'node:events';
+import { Env } from '../../../config/env.js';
 import { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { parse } from '../../../shared/validation/parse.js';
@@ -11,7 +13,10 @@ import { isOpen, Settings, settingsSchema, zoneSchema } from '../domain/settings
 export class StoreService {
   private readonly events = new EventEmitter().setMaxListeners(0);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
 
   changes() {
     return on(this.events, 'change');
@@ -42,6 +47,7 @@ export class StoreService {
       ...settings,
       open: isOpen(settings),
       pixEnabled: Boolean(settings.pixKey && settings.pixName && settings.pixCity),
+      cardEnabled: Boolean(this.config.get('STRIPE_SECRET_KEY', { infer: true }) && this.config.get('STORE_WEB_URL', { infer: true })),
     };
   }
 

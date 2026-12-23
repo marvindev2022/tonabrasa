@@ -13,8 +13,8 @@ interface CheckoutProps {
 
 export const Checkout = ({ itemsTotalCents, blocked, settled }: CheckoutProps) => {
   const info = useStoreInfo();
-  const pixEnabled = info?.pixEnabled ?? false;
-  const checkout = useCheckout(itemsTotalCents, pixEnabled, settled);
+  const onlineMethods = [info?.cardEnabled && 'cartão', info?.pixEnabled && 'Pix'].filter(Boolean).join(' ou ');
+  const checkout = useCheckout(itemsTotalCents, Boolean(onlineMethods), settled);
   const delivery = checkout.fulfillment === 'delivery';
 
   return (
@@ -35,10 +35,10 @@ export const Checkout = ({ itemsTotalCents, blocked, settled }: CheckoutProps) =
       </fieldset>
       <fieldset className="choices">
         <legend>Como quer pagar?</legend>
-        {pixEnabled && (
+        {onlineMethods && (
           <label className="check">
             <input type="radio" name="payment" checked={!checkout.payOnReceipt} onChange={() => checkout.setPrefersReceipt(false)} />
-            Agora, com Pix
+            Agora, com {onlineMethods}
           </label>
         )}
         <label className="check">
