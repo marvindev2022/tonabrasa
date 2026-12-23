@@ -1,0 +1,47 @@
+import { z } from 'zod';
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const text = (max: number) => z.string().trim().max(max).default('');
+
+export const settingsSchema = z.object({
+  hours: z.array(z.object({ open: time, close: time }).nullable()).length(7).nullable().default(null),
+  paused: z.boolean().default(false),
+  phone: text(20),
+  address: text(160),
+  legalName: text(120),
+  document: text(20),
+  pixKey: text(77),
+  pixName: text(25),
+  pixCity: text(15),
+});
+
+export type Settings = z.infer<typeof settingsSchema>;
+
+export const zoneSchema = z.object({
+  neighborhood: z.string().trim().min(2).max(60),
+  feeCents: z.number().int().min(0).max(100_000),
+});
+
+const clock = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Sao_Paulo',
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export const isOpen = ({ hours, paused }: Pick<Settings, 'hours' | 'paused'>, now = new Date()): boolean => {
+  if (paused) return false;
+  if (!hours) return true;
+  const parts = Object.fromEntries(clock.formatToParts(now).map((part) => [part.type, part.value]));
+  const weekday = WEEK.indexOf(parts.weekday);
+  const current = `${parts.hour}:${parts.minute}`;
+  const today = hours[weekday];
+  const yesterday = hours[(weekday + 6) % 7];
+  const openedToday =
+    today !== null && current >= today.open && (today.close <= today.open || current < today.close);
+  const openSinceYesterday =
+    yesterday !== null && yesterday.close <= yesterday.open && current < yesterday.close;
+  return openedToday || openSinceYesterday;
+};
