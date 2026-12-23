@@ -9,6 +9,7 @@ import { hash, verify } from '@node-rs/argon2';
 import { loginSchema, logoutSchema, registerSchema, tokenSchema, User } from '../domain/auth.js';
 import { parse } from '../shared/parse.js';
 import { AuthRepository } from './auth.repository.js';
+import { LoginAttempts, MAX_PER_ACCOUNT, MAX_PER_ADDRESS } from './login-attempts.js';
 import { StoreRepository } from './store.repository.js';
 import { ACCESS_TOKEN_SECONDS, TokenIssuer } from './token.issuer.js';
 
@@ -21,6 +22,7 @@ const randomToken = (): string => randomBytes(32).toString('base64url');
 @Injectable()
 export class AuthService {
   private readonly absentUserHash = hash(randomToken());
+  private readonly attempts = new LoginAttempts();
 
   constructor(
     private readonly repository: AuthRepository,
@@ -45,14 +47,19 @@ export class AuthService {
     return this.issueCode(user, redirectUri, codeChallenge);
   }
 
-  async login(input: unknown): Promise<{ code: string }> {
+  async login(input: unknown, address = ''): Promise<{ code: string }> {
     const { storeId, email, password, redirectUri, codeChallenge } = parse(loginSchema, input);
     await this.assertRedirect(storeId, redirectUri);
+    const key = `${storeId}:${email}`;
+    this.attempts.hit(`${key}:${address}`, MAX_PER_ADDRESS);
+    this.attempts.hit(key, MAX_PER_ACCOUNT);
     const user = await this.repository.findUserByEmail(storeId, email);
     const matches = await verify(user?.passwordHash ?? (await this.absentUserHash), password);
     if (!user || !matches || user.blockedAt) {
       throw new UnauthorizedException('Invalid credentials');
     }
+    this.attempts.clear(key);
+    this.attempts.clear(`${key}:${address}`);
     return this.issueCode(user, redirectUri, codeChallenge);
   }
 

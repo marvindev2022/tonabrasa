@@ -9,11 +9,14 @@ import {
 import { parse } from '../shared/parse.js';
 import { AuthRepository } from './auth.repository.js';
 import { AuthService } from './auth.service.js';
+import { LoginAttempts, MAX_PER_ADDRESS } from './login-attempts.js';
 
 const profileOf = ({ name, email, phone }: User) => ({ name, email, phone });
 
 @Injectable()
 export class AccountService {
+  private readonly attempts = new LoginAttempts();
+
   constructor(
     private readonly repository: AuthRepository,
     private readonly auth: AuthService,
@@ -34,6 +37,7 @@ export class AccountService {
     await this.assertPassword(userId, currentPassword);
     await this.repository.updatePassword(userId, await hash(newPassword));
     await this.repository.revokeSessionsOf(userId);
+    await this.repository.discardResetsOf(userId);
     return this.auth.openSession(userId);
   }
 
@@ -54,7 +58,9 @@ export class AccountService {
   }
 
   private async assertPassword(userId: string, password: string): Promise<void> {
+    this.attempts.hit(userId, MAX_PER_ADDRESS);
     const { passwordHash } = await this.activeUser(userId);
     if (!(await verify(passwordHash, password))) throw new ForbiddenException('Wrong password');
+    this.attempts.clear(userId);
   }
 }

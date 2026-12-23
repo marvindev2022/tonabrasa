@@ -8,6 +8,12 @@ Login próprio das lojas: e-mail e senha, conta separada por loja.
 | `POST /login` | `storeId, email, password, redirectUri, codeChallenge` | `code` |
 | `POST /token` | `grantType: authorization_code, code, codeVerifier, redirectUri` ou `grantType: refresh_token, refreshToken` | `accessToken, refreshToken, expiresIn` |
 | `POST /logout` | `refreshToken` | 204 |
+| `POST /password/forgot` | `storeId, email` | 204; envia o link por e-mail |
+| `POST /password/reset` | `token, password` | 204 |
+
+## Funcionários
+
+`GET`, `POST` e `DELETE /staff`, só para o administrador da loja.
 
 ## Conta do cliente
 
@@ -65,4 +71,10 @@ node -e "const k=require('crypto').generateKeyPairSync('ed25519');for(const[n,o,
 
 ## Ainda não tem
 
-Verificação e troca de e-mail, recuperação de senha, Google e administrador da plataforma.
+Verificação e troca de e-mail, segundo fator, Google e administrador da plataforma.
+
+## Limites
+
+Senha errada: 10 por conta e IP e 100 por conta a cada 15 minutos. Os contadores ficam em memória e valem para uma instância só.
+
+Em produção são obrigatórias `REDIS_URL`, `TRUST_PROXY_HOPS` e `LOGIN_URL`.

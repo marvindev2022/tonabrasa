@@ -37,6 +37,12 @@ describe('jumpedOrder', () => {
     expect(jumpedOrder(late, [order(1, 'ready', 'carne'), order(2, 'preparing', 'frango'), order(4, 'received', 'carne')])).toBeNull();
     expect(jumpedOrder(late, [order(1, 'pending_payment', 'carne')])).toBeNull();
   });
+
+  it('sees the items inside an older combo', () => {
+    const combo = { ...order(1, 'received', 'combo'), reserved: { combo: 1, carne: 2 } };
+
+    expect(jumpedOrder(order(2, 'preparing', 'carne'), [combo])).toEqual({ number: 1, productName: 'carne' });
+  });
 });
 
 const url = process.env.TEST_DATABASE_URL;

@@ -7,6 +7,8 @@ import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { parse } from '../../../shared/validation/parse.js';
 import { messageFor, subscriptionSchema } from '../domain/push.js';
 
+const MAX_SUBSCRIPTIONS = 10;
+
 interface StatusChange {
   orderId: string;
   status: string;
@@ -40,6 +42,8 @@ export class OrderNotifications implements OnModuleDestroy {
   async subscribe(userId: string, input: unknown): Promise<boolean> {
     const { endpoint, p256dh, auth } = parse(subscriptionSchema, input);
     if (!this.publicKey) throw new BadRequestException('Notifications are disabled');
+    const others = await this.prisma.pushSubscription.count({ where: { userId, endpoint: { not: endpoint } } });
+    if (others >= MAX_SUBSCRIPTIONS) await this.prisma.pushSubscription.deleteMany({ where: { userId } });
     await this.prisma.pushSubscription.upsert({
       where: { endpoint },
       create: { endpoint, userId, p256dh, auth },

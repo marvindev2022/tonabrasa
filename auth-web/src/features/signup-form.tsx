@@ -3,6 +3,8 @@ import { Field } from '../components/field';
 import { Authorization, screenHref } from './authorization';
 import { useAuthorize } from './use-authorize';
 
+const storeUrl = import.meta.env.VITE_STORE_URL || 'http://localhost:5000';
+
 export const SignupForm = ({ authorization }: { authorization: Authorization }) => {
   const { submit, error, pending } = useAuthorize('/register', authorization);
   return (
@@ -26,8 +28,8 @@ export const SignupForm = ({ authorization }: { authorization: Authorization }) 
       <label className="terms">
         <input type="checkbox" required />
         <span>
-          Li e aceito os <a href={new URL('/termos', authorization.redirectUri).href} target="_blank" rel="noreferrer">termos de uso</a> e a{' '}
-          <a href={new URL('/privacidade', authorization.redirectUri).href} target="_blank" rel="noreferrer">política de privacidade</a>.
+          Li e aceito os <a href={new URL('/termos', storeUrl).href} target="_blank" rel="noreferrer">termos de uso</a> e a{' '}
+          <a href={new URL('/privacidade', storeUrl).href} target="_blank" rel="noreferrer">política de privacidade</a>.
         </span>
       </label>
     </AuthForm>
