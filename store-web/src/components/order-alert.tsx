@@ -52,7 +52,7 @@ export const OrderAlert = () => {
       {alerts.map((order) => (
         <a key={order.id} href="#conta/pedidos">
           Seu pedido {order.number} {messages[order.status]}.
-          {order.status === 'out_for_delivery' && order.deliveryCode && ` Código: ${order.deliveryCode}.`}
+          {order.status === (order.fulfillment === 'delivery' ? 'out_for_delivery' : 'ready') && order.deliveryCode && ` Código: ${order.deliveryCode}.`}
         </a>
       ))}
     </div>

@@ -341,7 +341,7 @@ export class PrismaOrderRepository extends OrderRepository {
       data: {
         userId,
         payOnReceipt: input.payOnReceipt,
-        deliveryCode: input.fulfillment === 'delivery' ? String(randomInt(10_000)).padStart(4, '0') : null,
+        deliveryCode: String(randomInt(10_000)).padStart(4, '0'),
         status: input.payOnReceipt ? 'received' : 'pending_payment',
         customerName: input.customerName,
         customerPhone: input.customerPhone,

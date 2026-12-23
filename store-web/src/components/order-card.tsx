@@ -49,7 +49,7 @@ export const OrderCard = ({ order, pending, onCancel, onOrderAgain, onRate }: Or
     )}
     {order.deliveryCode && order.status !== 'completed' && order.status !== 'cancelled' && (
       <p className="delivery-code">
-        Código de entrega <strong>{order.deliveryCode}</strong>
+        Código de {order.fulfillment === 'delivery' ? 'entrega' : 'retirada'} <strong>{order.deliveryCode}</strong>
         <small>Informe só quando o pedido estiver com você.</small>
       </p>
     )}
