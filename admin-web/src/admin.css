@@ -186,3 +186,17 @@ h1, h2, h3 { letter-spacing: 0.04em; }
   .sidebar nav button { padding-block: 4px; font-size: 15px; }
   .sidebar-foot { gap: 6px; padding-top: 8px; }
 }
+.report-overlay { position: fixed; inset: 0; z-index: 20; overflow-y: auto; background: var(--bg); }
+.report-body { display: flex; flex-direction: column; gap: 16px; max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+.report-body .panel { display: flex; flex-direction: column; gap: 12px; }
+.report-tools { display: flex; align-items: center; gap: 12px; }
+.report-body table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.report-body th, .report-body td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+.report-body th:first-child { text-align: left; }
+.actions { display: flex; flex-direction: column; gap: 12px; padding-left: 20px; }
+@media print {
+  body:has(.report-overlay) * { visibility: hidden; }
+  .report-overlay, .report-overlay * { visibility: visible !important; color: #000 !important; }
+  .report-overlay { position: absolute; overflow: visible; background: #fff; }
+  .report-tools { display: none; }
+}
