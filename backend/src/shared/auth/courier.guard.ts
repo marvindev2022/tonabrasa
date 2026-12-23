@@ -1,0 +1,21 @@
+import { ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Env } from '../../config/env.js';
+import { requestOf, TokenGuard } from './token.guard.js';
+
+@Injectable()
+export class CourierGuard extends TokenGuard {
+  constructor(config: ConfigService<Env, true>) {
+    super(config);
+  }
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = requestOf(context);
+    const { authorization } = request.headers;
+    if (!authorization) throw new UnauthorizedException('Login required');
+    const viewer = await this.verify(authorization);
+    if (viewer.role !== 'courier') throw new ForbiddenException('Couriers only');
+    request.viewerId = viewer.id;
+    return true;
+  }
+}

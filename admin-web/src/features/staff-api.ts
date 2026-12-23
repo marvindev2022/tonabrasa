@@ -5,6 +5,7 @@ export interface Staff {
   id: string;
   name: string;
   email: string;
+  role: 'store_staff' | 'courier';
 }
 
 const call = async (path: string, method: string, body?: object) => {
@@ -20,6 +21,6 @@ const call = async (path: string, method: string, body?: object) => {
 
 export const fetchStaff = async () => (await (await call('', 'GET')).json()) as Staff[];
 
-export const createStaff = (input: { name: string; email: string; password: string }) => call('', 'POST', input);
+export const createStaff = (input: Omit<Staff, 'id'> & { password: string }) => call('', 'POST', input);
 
 export const removeStaff = (id: string) => call(`/${id}`, 'DELETE');

@@ -22,7 +22,7 @@ export class TokenIssuer {
       audience: 'api',
       requiredClaims: ['sub', 'exp'],
     }).catch(() => null);
-    const isAccount = ['customer', 'store_admin', 'store_staff'].includes(String(verified?.payload.role));
+    const isAccount = ['customer', 'store_admin', 'store_staff', 'courier'].includes(String(verified?.payload.role));
     return isAccount ? String(verified!.payload.sub) : null;
   }
 

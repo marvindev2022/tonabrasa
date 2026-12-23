@@ -1,0 +1,18 @@
+.gate { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+.gate img { width: min(280px, 70vw); }
+.courier-header { display: flex; align-items: center; gap: 12px; padding: 12px var(--side); border-bottom: 4px solid var(--brand); }
+.courier-header img { width: 64px; height: 64px; }
+.courier-header h1 { flex: 1; font-size: 24px; }
+.courier-page { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin: 0 auto; padding: 16px var(--side) 32px; }
+.panel { border: 1px solid var(--line); }
+.stop-choice { flex-direction: row; align-items: center; }
+.stop-choice input { width: 24px; height: 24px; flex: none; accent-color: var(--brand); }
+.stop-choice > span { display: flex; flex-direction: column; gap: 4px; }
+.stop h2 { font-size: 20px; }
+.stop.done { opacity: 0.55; }
+.stop form { display: flex; flex-direction: column; gap: 12px; }
+.stop-links { display: flex; gap: 8px; }
+.stop-links a { flex: 1; padding: 10px; border: 1px solid var(--brand); border-radius: 999px; color: var(--brand); text-align: center; font-size: 14px; }
+.success { color: var(--brand); }
+.run-map { height: 320px; border-radius: 16px; z-index: 0; }
+.map-pin { display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 999px; background: var(--brand); color: var(--ink); font-weight: 700; }

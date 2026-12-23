@@ -46,7 +46,7 @@ export class PrismaAuthRepository extends AuthRepository {
   }
 
   listStaff(storeId: string): Promise<User[]> {
-    return this.prisma.user.findMany({ where: { storeId, role: 'store_staff' }, orderBy: { name: 'asc' } });
+    return this.prisma.user.findMany({ where: { storeId, role: { in: ['store_staff', 'courier'] } }, orderBy: { name: 'asc' } });
   }
 
   async discardResetsOf(userId: string): Promise<void> {

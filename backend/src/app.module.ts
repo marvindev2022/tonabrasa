@@ -6,6 +6,7 @@ import { Env, validateEnv } from './config/env.js';
 import { CartModule } from './modules/cart/cart.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CustomerModule } from './modules/customer/customer.module.js';
+import { DeliveryModule } from './modules/delivery/delivery.module.js';
 import { OrderModule } from './modules/order/order.module.js';
 import { StockModule } from './modules/stock/stock.module.js';
 import { StoreModule } from './modules/store/store.module.js';
@@ -43,6 +44,7 @@ import { noAliases } from './shared/graphql/no-aliases.js';
     CartModule,
     CustomerModule,
     OrderModule,
+    DeliveryModule,
     StockModule,
     StoreModule,
     CashModule,

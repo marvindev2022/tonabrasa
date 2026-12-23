@@ -3,6 +3,7 @@ import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 
 const GEOCODER = 'https://nominatim.openstreetmap.org/search';
 const ROUTER = 'https://router.project-osrm.org/route/v1/driving';
+const TRIP = 'https://router.project-osrm.org/trip/v1/driving';
 const MAX_METERS = 60_000;
 
 setDefaultAutoSelectFamilyAttemptTimeout(2000);
@@ -12,6 +13,14 @@ interface Destination {
   number: string;
   city: string;
   state: string;
+}
+
+export type Point = [latitude: number, longitude: number];
+
+export interface Trip {
+  order: number[];
+  distanceMeters: number;
+  path: Point[];
 }
 
 export interface Route {
@@ -32,6 +41,26 @@ const getJson = async <T>(url: string): Promise<T> => {
 @Injectable()
 export class RouteMap {
   private readonly logger = new Logger(RouteMap.name);
+
+  async trip(origin: string, stops: Point[]): Promise<Trip | null> {
+    try {
+      const points = [origin.split(',').map(Number) as Point, ...stops];
+      const coordinates = points.map(([latitude, longitude]) => `${longitude},${latitude}`).join(';');
+      const { trips, waypoints } = await getJson<{
+        trips?: { distance: number; geometry: { coordinates: [number, number][] } }[];
+        waypoints: { waypoint_index: number }[];
+      }>(`${TRIP}/${coordinates}?roundtrip=true&source=first&overview=simplified&geometries=geojson`);
+      if (!trips?.length) return null;
+      return {
+        order: stops.map((_, index) => index).sort((a, b) => waypoints[a + 1].waypoint_index - waypoints[b + 1].waypoint_index),
+        distanceMeters: Math.round(trips[0].distance),
+        path: trips[0].geometry.coordinates.map(([longitude, latitude]) => [latitude, longitude]),
+      };
+    } catch (error) {
+      this.logger.warn((error as Error).message);
+      return null;
+    }
+  }
 
   async measure(origin: string, { street, number, city, state }: Destination): Promise<Route | null> {
     try {
