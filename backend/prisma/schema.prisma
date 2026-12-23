@@ -1,0 +1,244 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id       String  @id @default(uuid()) @db.Uuid
+  name     String
+  position Int     @default(0)
+  active   Boolean   @default(true)
+  isSides  Boolean   @default(false) @map("is_sides")
+  isByWeight Boolean @default(false) @map("is_by_weight")
+  products Product[]
+
+  @@map("category")
+}
+
+model Product {
+  id          String     @id @default(uuid()) @db.Uuid
+  categoryId  String     @map("category_id") @db.Uuid
+  category    Category   @relation(fields: [categoryId], references: [id])
+  name        String
+  description String     @default("")
+  highlight   String     @default("")
+  photoUrl    String?    @map("photo_url")
+  priceCents  Int        @map("price_cents")
+  position    Int        @default(0)
+  active      Boolean    @default(true)
+  paused      Boolean    @default(false)
+  stockQty    Int?       @map("stock_qty")
+  dailyLimit      Int?        @map("daily_limit")
+  stockDay        String?     @map("stock_day")
+  promoPriceCents Int?        @map("promo_price_cents")
+  featured        Boolean     @default(false)
+  minStock        Int?        @map("min_stock")
+  costCents       Int?        @map("cost_cents")
+  sidesIncluded   Int         @default(0) @map("sides_included")
+  purchaseUnit    String      @default("un") @map("purchase_unit")
+  purchaseCents   Int?        @map("purchase_cents")
+  portionSize     Int         @default(1) @map("portion_size")
+  packSize        Int         @default(1) @map("pack_size")
+  cartItems       CartItem[]
+  comboItems      ComboItem[] @relation("combo")
+  usedInCombos    ComboItem[] @relation("component")
+
+  @@map("product")
+}
+
+model Address {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  label      String
+  zipCode    String   @map("zip_code")
+  street     String
+  number     String
+  complement String   @default("")
+  district   String
+  city       String
+  state      String
+  isDefault  Boolean  @default(false) @map("is_default")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([userId])
+  @@map("address")
+}
+
+model StoreSettings {
+  id        Int     @id @default(1)
+  hours     Json?
+  paused    Boolean @default(false)
+  phone     String  @default("")
+  address   String  @default("")
+  legalName String  @default("") @map("legal_name")
+  document  String  @default("")
+  pixKey    String  @default("") @map("pix_key")
+  pixName   String  @default("") @map("pix_name")
+  pixCity   String  @default("") @map("pix_city")
+
+  @@map("store_settings")
+}
+
+model CashSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  openedAt      DateTime  @default(now()) @map("opened_at") @db.Timestamptz
+  openedBy      String    @map("opened_by") @db.Uuid
+  openingCents  Int       @map("opening_cents")
+  closedAt      DateTime? @map("closed_at") @db.Timestamptz
+  closedBy      String?   @map("closed_by") @db.Uuid
+  expectedCents Int?      @map("expected_cents")
+  countedCents  Int?      @map("counted_cents")
+
+  @@map("cash_session")
+}
+
+model DeliveryZone {
+  neighborhood String @id
+  feeCents     Int    @map("fee_cents")
+
+  @@map("delivery_zone")
+}
+
+model Order {
+  id               String               @id @default(uuid()) @db.Uuid
+  number           Int                  @unique @default(autoincrement())
+  userId           String               @map("user_id") @db.Uuid
+  customerName     String               @map("customer_name")
+  customerPhone    String               @map("customer_phone")
+  fulfillment      String
+  address          String?
+  status           String               @default("pending_payment")
+  subtotalCents    Int                  @map("subtotal_cents")
+  deliveryFeeCents Int                  @map("delivery_fee_cents")
+  totalCents       Int                  @map("total_cents")
+  reserved         Json                 @default("{}")
+  discountCents    Int                  @default(0) @map("discount_cents")
+  payOnReceipt     Boolean              @default(false) @map("pay_on_receipt")
+  channel          String               @default("online")
+  deliveryCode     String?              @map("delivery_code")
+  codeAttempts     Int                  @default(0) @map("code_attempts")
+  codeConfirmed    Boolean              @default(false) @map("code_confirmed")
+  observation      String?
+  couponCode       String?              @map("coupon_code")
+  paymentMethod    String?              @map("payment_method")
+  idempotencyKey   String               @unique @map("idempotency_key") @db.Uuid
+  expiresAt        DateTime             @map("expires_at") @db.Timestamptz
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  items            OrderItem[]
+  history          OrderStatusHistory[]
+
+  @@index([userId])
+  @@index([status, expiresAt])
+  @@map("order")
+}
+
+model OrderItem {
+  id             String  @id @default(uuid()) @db.Uuid
+  orderId        String  @map("order_id") @db.Uuid
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String  @map("product_id") @db.Uuid
+  productName    String  @map("product_name")
+  unitPriceCents Int     @map("unit_price_cents")
+  unitCostCents  Int?  @map("unit_cost_cents")
+  quantity       Int
+  notes          String?
+  observation    String?
+
+  @@index([orderId])
+  @@map("order_item")
+}
+
+model OrderStatusHistory {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  changedBy String?  @map("changed_by") @db.Uuid
+  changedAt DateTime @default(now()) @map("changed_at") @db.Timestamptz
+
+  @@map("order_status_history")
+}
+
+model ComboItem {
+  comboId   String  @map("combo_id") @db.Uuid
+  combo     Product @relation("combo", fields: [comboId], references: [id], onDelete: Cascade)
+  productId String  @map("product_id") @db.Uuid
+  product   Product @relation("component", fields: [productId], references: [id])
+  quantity  Int
+
+  @@id([comboId, productId])
+  @@map("combo_item")
+}
+
+model StockMovement {
+  id          String   @id @default(uuid()) @db.Uuid
+  productId   String   @map("product_id") @db.Uuid
+  productName String   @map("product_name")
+  type        String
+  quantity    Int
+  note        String   @default("")
+  createdBy   String?  @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt])
+  @@map("stock_movement")
+}
+
+model Cart {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String?    @unique @map("user_id") @db.Uuid
+  updatedAt DateTime   @default(now()) @map("updated_at") @db.Timestamptz
+  items     CartItem[]
+
+  @@map("cart")
+}
+
+model CartItem {
+  cartId    String   @map("cart_id") @db.Uuid
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  notes     String?
+  observation String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@id([cartId, productId])
+  @@map("cart_item")
+}
+
+model PushSubscription {
+  endpoint String @id
+  userId   String @map("user_id") @db.Uuid
+  p256dh   String
+  auth     String
+
+  @@index([userId])
+  @@map("push_subscription")
+}
+
+model Coupon {
+  code      String   @id
+  title     String
+  percent   Int
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  active    Boolean  @default(true)
+  featured  Boolean  @default(true)
+
+  @@map("coupon")
+}
+
+model Expense {
+  id    String @id @default(uuid()) @db.Uuid
+  name  String
+  kind  String
+  value Int
+
+  @@map("expense")
+}

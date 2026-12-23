@@ -1,0 +1,68 @@
+# Auth
+
+Login próprio das lojas: e-mail e senha, conta separada por loja.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `POST /register` | `storeId, email, name, phone, password, redirectUri, codeChallenge` | `code` |
+| `POST /login` | `storeId, email, password, redirectUri, codeChallenge` | `code` |
+| `POST /token` | `grantType: authorization_code, code, codeVerifier, redirectUri` ou `grantType: refresh_token, refreshToken` | `accessToken, refreshToken, expiresIn` |
+| `POST /logout` | `refreshToken` | 204 |
+
+## Conta do cliente
+
+Exigem `Authorization: Bearer <token>` de cliente ou de administrador da loja.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `GET /account` | | `name, email, phone` |
+| `PATCH /account` | `name, phone` | `name, email, phone` |
+| `POST /account/password` | `currentPassword, newPassword` | novos tokens; as outras sessões caem |
+| `POST /account/sign-out-everywhere` | | 204 |
+| `POST /account/delete` | `password` | 204 |
+
+Um token de acesso já emitido vale até expirar (15 min).
+
+## Lojas
+
+Com o cabeçalho `x-admin-key` igual a `ADMIN_API_KEY`:
+
+| Rota | Corpo |
+|---|---|
+| `POST /stores` | `id?, name, redirectUris, origins` |
+| `GET /stores` | |
+| `PATCH /stores/:id` | `name?, redirectUris?, origins?` |
+
+`redirectUris` é para onde o login pode devolver o código; `origins`, quais sites o navegador pode chamar. Só `https`, ou `http` em `localhost`. As mudanças valem na hora.
+
+## Administrador da loja
+
+```bash
+npm run build
+npm run create-admin -- <storeId> <email> "<nome>"
+```
+
+A senha é gerada e mostrada uma única vez. O login usa a mesma rota dos clientes.
+
+`codeChallenge` é o SHA-256 em base64url do `codeVerifier` (PKCE).
+
+## Rodando
+
+```bash
+nvm use
+npm install
+cp .env.example .env
+docker compose -f ../docker-compose.yml up -d --wait
+npm run db:migrate
+npm run start:dev
+```
+
+`ADMIN_API_KEY` tem no mínimo 32 caracteres (`openssl rand -hex 32`). `JWT_PRIVATE_KEY` é uma chave Ed25519 em PEM, codificada em base64; a pública vai no `AUTH_PUBLIC_KEY` do back:
+
+```bash
+node -e "const k=require('crypto').generateKeyPairSync('ed25519');for(const[n,o,t]of[['JWT_PRIVATE_KEY',k.privateKey,'pkcs8'],['AUTH_PUBLIC_KEY',k.publicKey,'spki']])console.log(n+'='+Buffer.from(o.export({type:t,format:'pem'})).toString('base64'))"
+```
+
+## Ainda não tem
+
+Verificação e troca de e-mail, recuperação de senha, Google e administrador da plataforma.

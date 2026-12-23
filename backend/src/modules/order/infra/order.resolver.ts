@@ -1,0 +1,45 @@
+import { UseGuards } from '@nestjs/common';
+import { Args, ID, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { ViewerGuard, ViewerId } from '../../../shared/auth/viewer.guard.js';
+import { StoreService } from '../../store/app/store.service.js';
+import { OrderService } from '../app/order.service.js';
+import { DeliveryZoneType, LoyaltyType, OrderType, PlaceOrderInput } from './order.types.js';
+
+@UseGuards(ViewerGuard)
+@Resolver(() => OrderType)
+export class OrderResolver {
+  constructor(
+    private readonly service: OrderService,
+    private readonly store: StoreService,
+  ) {}
+
+  @ResolveField(() => String, { nullable: true })
+  pixCode(@Parent() order: OrderType) {
+    return this.store.pixFor(order);
+  }
+
+  @Query(() => [DeliveryZoneType])
+  deliveryZones() {
+    return this.service.deliveryZones();
+  }
+
+  @Query(() => LoyaltyType)
+  loyalty(@ViewerId() viewerId: string | null) {
+    return this.service.loyalty(viewerId);
+  }
+
+  @Query(() => [OrderType])
+  myOrders(@ViewerId() viewerId: string | null) {
+    return this.service.list(viewerId);
+  }
+
+  @Mutation(() => OrderType)
+  placeOrder(@Args('input') input: PlaceOrderInput, @ViewerId() viewerId: string | null) {
+    return this.service.place(input, viewerId);
+  }
+
+  @Mutation(() => [OrderType])
+  cancelOrder(@Args('id', { type: () => ID }) id: string, @ViewerId() viewerId: string | null) {
+    return this.service.cancel(id, viewerId);
+  }
+}
