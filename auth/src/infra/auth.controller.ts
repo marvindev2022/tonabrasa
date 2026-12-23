@@ -1,7 +1,9 @@
-import { Body, Controller, HttpCode, Ip, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Ip, Post, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { Request, Response } from 'express';
 import { PasswordResetService } from '../app/password-reset.service.js';
 import { AuthService } from '../app/auth.service.js';
+import { dropRefreshToken, keepRefreshToken, readRefreshToken } from './refresh-cookie.js';
 
 @Controller()
 export class AuthController {
@@ -37,13 +39,23 @@ export class AuthController {
   @Post('token')
   @HttpCode(200)
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
-  token(@Body() body: unknown) {
-    return this.service.token(body);
+  async token(
+    @Body() body: { grantType?: string } | undefined,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const grant =
+      body?.grantType === 'refresh_token'
+        ? { grantType: body.grantType, refreshToken: readRefreshToken(request) }
+        : body;
+    return keepRefreshToken(request, response, await this.service.token(grant));
   }
 
   @Post('logout')
   @HttpCode(204)
-  logout(@Body() body: unknown) {
-    return this.service.logout(body);
+  async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const refreshToken = readRefreshToken(request);
+    if (refreshToken) await this.service.logout({ refreshToken });
+    dropRefreshToken(request, response);
   }
 }

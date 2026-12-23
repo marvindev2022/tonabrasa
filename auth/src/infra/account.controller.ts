@@ -1,7 +1,9 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { Request, Response } from 'express';
 import { AccountService } from '../app/account.service.js';
 import { CustomerGuard, CustomerId } from './customer.guard.js';
+import { keepRefreshToken } from './refresh-cookie.js';
 
 const FREQUENT = { default: { limit: 60, ttl: 60_000 } };
 
@@ -24,8 +26,13 @@ export class AccountController {
 
   @Post('password')
   @HttpCode(200)
-  changePassword(@CustomerId() id: string, @Body() body: unknown) {
-    return this.service.changePassword(id, body);
+  async changePassword(
+    @CustomerId() id: string,
+    @Body() body: unknown,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return keepRefreshToken(request, response, await this.service.changePassword(id, body));
   }
 
   @Post('sign-out-everywhere')

@@ -38,6 +38,7 @@ const account = async (path: string, method = 'GET', body?: object): Promise<Res
   }
   const response = await fetch(`${import.meta.env.VITE_AUTH_URL}/account${path}`, {
     method,
+    credentials: 'include',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: body && JSON.stringify(body),
   });
