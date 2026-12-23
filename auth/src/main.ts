@@ -17,6 +17,7 @@ async function bootstrap() {
   app.set('trust proxy', config.get('TRUST_PROXY_HOPS', { infer: true }));
 
   app.enableCors({
+    credentials: true,
     origin: (origin: string | undefined, callback: OriginCallback) => {
       if (!origin) return callback(null, false);
       if (origin === loginOrigin) return callback(null, true);

@@ -4,6 +4,8 @@ import { storage } from './storage';
 const PKCE = 'pkce';
 const RENEW_MARGIN = 30_000;
 
+let current: { accessToken: string; expiresAt: number } | null = null;
+
 const redirectUri = () => `${window.location.origin}/callback`;
 
 const base64Url = (bytes: Uint8Array): string =>
@@ -22,37 +24,42 @@ export const challengeOf = async (verifier: string): Promise<string> =>
 const post = (path: string, body: object) =>
   fetch(`${import.meta.env.VITE_AUTH_URL}${path}`, {
     method: 'POST',
+    credentials: 'include',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
 
+const dropSession = () => {
+  current = null;
+  storage.saveSignedIn(false);
+};
+
 export const keepSession = async (response: Response): Promise<string> => {
-  const { accessToken, refreshToken, expiresIn } = (await response.json()) as {
+  const { accessToken, expiresIn } = (await response.json()) as {
     accessToken: string;
-    refreshToken: string;
     expiresIn: number;
   };
-  storage.saveTokens({ accessToken, refreshToken, expiresAt: Date.now() + expiresIn * 1000 });
+  current = { accessToken, expiresAt: Date.now() + expiresIn * 1000 };
+  storage.saveSignedIn(true);
   return accessToken;
 };
 
 const requestTokens = async (grant: object): Promise<string | null> => {
   const response = await post('/token', grant);
   if (!response.ok) {
-    if (response.status === 401) storage.saveTokens(null);
+    if (response.status === 401) dropSession();
     return null;
   }
   return keepSession(response);
 };
 
-export const isSignedIn = (): boolean => storage.tokens() !== null;
+export const isSignedIn = (): boolean => storage.signedIn();
 
 export const accessToken = (): Promise<string | null> =>
   navigator.locks.request('session', async () => {
-    const tokens = storage.tokens();
-    if (!tokens) return null;
-    if (tokens.expiresAt - RENEW_MARGIN > Date.now()) return tokens.accessToken;
-    return requestTokens({ grantType: 'refresh_token', refreshToken: tokens.refreshToken });
+    if (!storage.signedIn()) return null;
+    if (current && current.expiresAt - RENEW_MARGIN > Date.now()) return current.accessToken;
+    return requestTokens({ grantType: 'refresh_token' });
   });
 
 export const signIn = async (): Promise<void> => {
@@ -87,14 +94,13 @@ export const completeSignIn = async (search: string): Promise<boolean> => {
 };
 
 export const forgetSession = () => {
-  storage.saveTokens(null);
+  dropSession();
   storage.saveCartId(null);
   window.location.assign('/');
 };
 
 export const signOut = async (): Promise<void> => {
   await disablePush().catch(() => null);
-  const tokens = storage.tokens();
-  if (tokens) await post('/logout', { refreshToken: tokens.refreshToken }).catch(() => null);
+  if (storage.signedIn()) await post('/logout', {}).catch(() => null);
   forgetSession();
 };
