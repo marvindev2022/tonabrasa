@@ -60,6 +60,10 @@ class InMemoryAuthRepository extends AuthRepository {
     this.users.find((user) => user.id === id)!.passwordHash = passwordHash;
   }
 
+  async updateRole(id: string, role: string) {
+    this.users = this.users.map((user) => (user.id === id ? { ...user, role } : user));
+  }
+
   async deleteUser(id: string) {
     this.users = this.users.filter((user) => user.id !== id);
   }

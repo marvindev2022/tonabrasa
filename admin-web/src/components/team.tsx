@@ -38,8 +38,8 @@ export const Team = () => {
     <section className="panel" aria-label="Equipe">
       <h2>Equipe</h2>
       <p className="muted">
-        Funcionário vende, toca pedidos e opera o caixa. Não vê custo, lucro nem cardápio. Entregador usa só o app de
-        entregas.
+        Funcionário vende, toca pedidos e opera o caixa. Não vê custo, lucro nem cardápio. Entregador usa o app de
+        entregas e também pode comprar no site. Se o e-mail já é de um cliente, a senha dele continua a mesma.
       </p>
       {staff.map((person) => (
         <p className="line-row" key={person.id}>

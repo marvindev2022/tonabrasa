@@ -26,7 +26,7 @@ export class ViewerGuard extends TokenGuard {
       return true;
     }
     const viewer = await this.verify(authorization);
-    if (!['customer', 'store_admin', 'store_staff'].includes(String(viewer.role))) {
+    if (!['customer', 'store_admin', 'store_staff', 'courier'].includes(String(viewer.role))) {
       throw new ForbiddenException('Customers only');
     }
     request.viewerId = viewer.id;
