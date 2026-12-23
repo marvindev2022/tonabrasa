@@ -5,7 +5,7 @@ import { StoreAdminGuard } from '../../../shared/auth/store-admin.guard.js';
 import { ViewerId } from '../../../shared/auth/viewer.guard.js';
 import { OrderNotifications } from '../../notification/infra/order-notifications.js';
 import { DeliveryService } from '../app/delivery.service.js';
-import { CourierRatesType, DeliveryRunType, FinishedRunType, StopType } from './delivery.types.js';
+import { CourierRatesType, CourierReferralType, DeliveryRunType, FinishedRunType, StopType } from './delivery.types.js';
 
 @UseGuards(CourierGuard)
 @Resolver()
@@ -39,6 +39,28 @@ export class DeliveryResolver {
   @Query(() => [FinishedRunType])
   courierRuns(@Args('days', { type: () => Int }) days: number) {
     return this.service.history(undefined, days);
+  }
+
+  @Query(() => [CourierReferralType])
+  myReferrals(@ViewerId() courierId: string) {
+    return this.service.referrals(courierId);
+  }
+
+  @UseGuards(StoreAdminGuard)
+  @Query(() => [CourierReferralType])
+  courierReferrals() {
+    return this.service.referrals(undefined);
+  }
+
+  @UseGuards(StoreAdminGuard)
+  @Mutation(() => Boolean)
+  async referCourier(
+    @Args('courierId', { type: () => ID }) courierId: string,
+    @Args('referrerId', { type: () => ID }) referrerId: string,
+    @Args('friendName') friendName: string,
+  ) {
+    await this.service.refer({ courierId, referrerId, friendName });
+    return true;
   }
 
   @Mutation(() => Boolean)

@@ -27,7 +27,7 @@ export const WaitingList = ({ stops, onStart }: { stops: Stop[]; onStart: () => 
   return (
     <>
       <p className="muted">Marque os pedidos que vão nesta saída. A ordem das paradas é calculada para você.</p>
-      {stops.map(({ id, number, customerName, address, earningCents, fuelCents, distanceMeters, durationSeconds, pickupCode }) => (
+      {stops.map(({ id, number, customerName, address, earningCents, fuelCents, distanceMeters, durationSeconds }) => (
         <label className="panel stop-choice" key={id}>
           <input type="checkbox" checked={selected.includes(id)} onChange={() => toggle(id)} />
           <span>
@@ -40,12 +40,11 @@ export const WaitingList = ({ stops, onStart }: { stops: Stop[]; onStart: () => 
               #{number} · {customerName}
             </strong>
             <span className="muted">{address}</span>
-            {pickupCode && <span>Código de retirada: <strong>{pickupCode}</strong></span>}
           </span>
         </label>
       ))}
       <button type="button" className="button" disabled={pending || !selected.length} onClick={start}>
-        Aceitar e sair ({selected.length})
+        Aceitar entrega ({selected.length})
       </button>
     </>
   );

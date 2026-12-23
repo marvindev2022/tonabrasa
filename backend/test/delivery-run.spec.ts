@@ -16,7 +16,6 @@ const serviceWith = (taken: boolean, mine: object | null = null) => {
   const tx = {
     deliveryRun: { create: async () => ({ id: 'run' }) },
     order: { updateMany: vi.fn(async () => ({ count: taken ? 0 : 1 })) },
-    orderStatusHistory: { create: async () => ({}) },
   };
   const prisma = {
     deliveryRun: { findFirst: async () => null },

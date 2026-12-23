@@ -4,7 +4,7 @@ import { useAction } from '../../../store-web/src/features/use-action';
 import { deliverOrder, Stop } from '../features/delivery-api';
 import { deliveryError } from '../features/delivery-error';
 import { trip } from '../features/format';
-import { googleMapsLink, wazeLink } from '../features/navigation';
+import { arrivedLink, googleMapsLink, wazeLink } from '../features/navigation';
 
 interface StopCardProps {
   stop: Stop;
@@ -14,7 +14,8 @@ interface StopCardProps {
 
 export const StopCard = ({ stop, position, onDelivered }: StopCardProps) => {
   const { pending, run } = useAction();
-  const done = stop.status !== 'out_for_delivery';
+  const waiting = stop.status === 'ready';
+  const done = !waiting && stop.status !== 'out_for_delivery';
 
   const deliver = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -39,14 +40,14 @@ export const StopCard = ({ stop, position, onDelivered }: StopCardProps) => {
         <span className="muted">{trip(stop.distanceMeters, stop.durationSeconds)} da loja</span>
         <strong>{formatMoney(stop.earningCents)}</strong>
       </p>
-      {!done && stop.pickupCode && (
+      {waiting && (
         <p>
-          Código de retirada: <strong>{stop.pickupCode}</strong>
+          Retire na loja mostrando o código <strong className="amount">{stop.pickupCode}</strong>
         </p>
       )}
       {stop.observation && <p className="muted">Obs.: {stop.observation}</p>}
       {done && <p className="muted">{stop.status === 'completed' ? 'Entregue' : 'Encerrado pela loja'}</p>}
-      {!done && (
+      {!done && !waiting && (
         <>
           <p className="stop-links">
             <a href={wazeLink(stop)} target="_blank" rel="noreferrer">
@@ -56,6 +57,9 @@ export const StopCard = ({ stop, position, onDelivered }: StopCardProps) => {
               Google Maps
             </a>
             <a href={`tel:${stop.customerPhone}`}>Ligar</a>
+            <a href={arrivedLink(stop)} target="_blank" rel="noreferrer">
+              Cheguei
+            </a>
           </p>
           <form className="item-form" onSubmit={deliver}>
             {stop.payOnReceipt ? (

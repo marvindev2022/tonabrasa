@@ -129,11 +129,18 @@ export class OrderService {
     const paymentMethod = paying ? parse(paymentMethodSchema, payment) : null;
     const allowed = order && nextStatuses(order.status, order.fulfillment).includes(to);
     if (allowed && isRelease(to)) await this.keepQueue(order.id);
+    if (allowed && to === 'out_for_delivery') this.confirmPickup(order, proof.code);
     const codeConfirmed = Boolean(allowed) && to === 'completed' && (await this.confirmDelivery(order!, proof));
     if (!allowed || !(await this.orders.advance(order, to, required(adminId), paymentMethod, codeConfirmed))) {
       throw new ConflictException('Status change not allowed');
     }
     return this.storeOrders();
+  }
+
+  private confirmPickup({ pickupCode, runId }: StoreOrder, code: string | null) {
+    if (!pickupCode) return;
+    if (!runId) throw new ConflictException('No courier');
+    if (code !== pickupCode) throw new ConflictException('Wrong pickup code');
   }
 
   private async confirmDelivery(order: Order, { code, skip }: { code: string | null; skip: boolean }) {
@@ -156,6 +163,9 @@ export class OrderService {
       ...order,
       deliveryCode: null,
       needsCode: Boolean(order.deliveryCode),
+      pickupCode: null,
+      needsPickupCode: Boolean(order.pickupCode),
+      hasCourier: Boolean(order.runId),
       nextStatuses: nextStatuses(order.status, order.fulfillment),
     };
   }

@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import { fetchRuns, FinishedRun } from './delivery-api';
+import { splitPeriods } from './earnings';
 
-export const useRuns = () => {
-  const [days, setDays] = useState(7);
-  const [runs, setRuns] = useState<FinishedRun[] | null>(null);
+export const useRuns = (initialDays = 7) => {
+  const [days, setDays] = useState(initialDays);
+  const [loaded, setLoaded] = useState<{ days: number; runs: FinishedRun[] } | null>(null);
 
   useEffect(() => {
-    fetchRuns(days).then(setRuns, () => setRuns([]));
+    fetchRuns(days * 2).then(
+      (runs) => setLoaded({ days, runs }),
+      () => setLoaded({ days, runs: [] }),
+    );
   }, [days]);
 
-  return { days, setDays, runs };
+  const periods = loaded && splitPeriods(loaded.runs, loaded.days);
+  return { days, setDays, runs: periods?.current ?? null, previous: periods?.previous ?? [] };
 };

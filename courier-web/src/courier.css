@@ -13,14 +13,10 @@
 .switch { display: flex; gap: 8px; }
 .switch button { flex: 1; padding: 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); }
 .switch button[aria-pressed='true'] { border-color: var(--brand); background: var(--brand); color: var(--ink); }
-.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.metrics .panel { gap: 4px; padding: 12px; text-align: center; }
-.chart { flex-direction: row; align-items: flex-end; overflow-x: auto; }
-.chart div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 56px; }
-.chart i { width: 100%; min-height: 4px; border-radius: 6px 6px 0 0; background: var(--brand); }
-.content { max-width: 760px; width: 100%; margin: 0 auto; }
+.content { max-width: 1200px; width: 100%; margin: 0 auto; }
 .sidebar-brand img { width: 44px; height: 44px; }
 @media (max-width: 899px) {
   .sidebar nav { display: grid; grid-template-columns: repeat(4, 1fr); }
   .sidebar nav button { flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 12px; letter-spacing: 0; }
 }
+details.panel summary { cursor: pointer; }

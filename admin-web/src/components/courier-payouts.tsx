@@ -12,11 +12,14 @@ interface Payout {
 }
 
 const fetchPayouts = async (days: number): Promise<Payout[]> => {
-  const [{ courierRuns }, staff] = await Promise.all([
+  const [{ courierRuns }, staff, { courierReferrals }] = await Promise.all([
     request<{
       courierRuns: { courierId: string; distanceMeters: number | null; feeShareCents: number; fuelCents: number; orderNumbers: number[] }[];
     }>('query ($days: Int!) { courierRuns(days: $days) { courierId distanceMeters feeShareCents fuelCents orderNumbers } }', { days }),
     fetchStaff(),
+    request<{ courierReferrals: { referrerId: string; bonusCents: number; earnedAt: string | null }[] }>(
+      '{ courierReferrals { referrerId bonusCents earnedAt } }',
+    ),
   ]);
   const payouts = new Map<string, Payout>();
   for (const run of courierRuns) {
@@ -31,6 +34,11 @@ const fetchPayouts = async (days: number): Promise<Payout[]> => {
     payout.meters += run.distanceMeters ?? 0;
     payout.cents += run.feeShareCents + run.fuelCents;
     payouts.set(run.courierId, payout);
+  }
+  const since = Date.now() - days * 24 * 60 * 60 * 1000;
+  for (const { referrerId, bonusCents, earnedAt } of courierReferrals) {
+    const payout = payouts.get(referrerId);
+    if (payout && earnedAt && new Date(earnedAt).getTime() >= since) payout.cents += bonusCents;
   }
   return [...payouts.values()];
 };

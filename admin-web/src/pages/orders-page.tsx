@@ -37,6 +37,12 @@ export const OrdersPage = ({ orders, onChange, canSkipCode }: OrdersPageProps) =
         if (kind === 'Wrong code') {
           throw new Error(`Código errado. Tentativas restantes: ${number}.`, { cause: error });
         }
+        if (kind === 'Wrong pickup code') {
+          throw new Error('Código de retirada errado. Confira no app do motoboy.', { cause: error });
+        }
+        if (kind === 'No courier') {
+          throw new Error('Nenhum motoboy aceitou esta entrega ainda.', { cause: error });
+        }
         if (kind === 'Code locked') {
           throw new Error('Muitas tentativas erradas. Só o administrador pode concluir.', { cause: error });
         }

@@ -14,6 +14,7 @@ const messages: [RegExp, string][] = [
   [/Coupon/, 'Esse cupom não vale mais. Remova ou troque o cupom.'],
   [/Too many pending/, 'Você já tem 3 pedidos aguardando pagamento. Cancele um para continuar.'],
   [/customerName/, 'No nome, use só letras, números, espaço, hífen e apóstrofo.'],
+  [/customerPhone/, 'Cadastre o seu celular em Minha conta para fazer o pedido.'],
   [/Too many units/, 'Pedido grande demais para o site. Diminua a quantidade ou fale com a loja.'],
   [/Too many recent/, 'Muitos pedidos em pouco tempo. Aguarde um pouco ou fale com a loja.'],
   [/neighborhood/, 'Ainda não entregamos nesse bairro. Escolha retirada.'],
