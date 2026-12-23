@@ -1,5 +1,14 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 
+@ObjectType('DeliveryQuote')
+export class DeliveryQuoteType {
+  @Field(() => Int, { nullable: true })
+  feeCents!: number | null;
+
+  @Field(() => Int, { nullable: true })
+  distanceMeters!: number | null;
+}
+
 @ObjectType('DeliveryZone')
 export class DeliveryZoneType {
   @Field()

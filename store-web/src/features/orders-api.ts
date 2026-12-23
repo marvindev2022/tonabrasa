@@ -3,6 +3,11 @@ import { storage } from './storage';
 
 export type Fulfillment = 'delivery' | 'pickup';
 
+export interface DeliveryQuote {
+  feeCents: number | null;
+  distanceMeters: number | null;
+}
+
 export interface DeliveryZone {
   neighborhood: string;
   feeCents: number;
@@ -41,6 +46,14 @@ export interface NewOrder {
 
 const ORDER =
   'pixCode deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
+
+export const fetchDeliveryQuote = async (addressId: string) =>
+  (
+    await request<{ deliveryQuote: DeliveryQuote }>(
+      'query ($addressId: ID!) { deliveryQuote(addressId: $addressId) { feeCents distanceMeters } }',
+      { addressId },
+    )
+  ).deliveryQuote;
 
 export const fetchDeliveryZones = async () =>
   (await request<{ deliveryZones: DeliveryZone[] }>('{ deliveryZones { neighborhood feeCents } }'))

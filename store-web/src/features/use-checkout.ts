@@ -5,6 +5,7 @@ import { Address, fetchAddresses, fetchProfile, Profile } from './account-api';
 import { DeliveryZone, fetchDeliveryZones, fetchLoyalty, Fulfillment, placeOrder } from './orders-api';
 import { useAction } from './use-action';
 import { useCoupon } from './use-coupon';
+import { useDeliveryQuote } from './use-delivery-quote';
 
 const messages: [RegExp, string][] = [
   [/Store closed/, 'A loja está fechada no momento.'],
@@ -17,9 +18,6 @@ const messages: [RegExp, string][] = [
   [/Too many recent/, 'Muitos pedidos em pouco tempo. Aguarde um pouco ou fale com a loja.'],
   [/neighborhood/, 'Ainda não entregamos nesse bairro. Escolha retirada.'],
 ];
-
-const normalize = (value: string) =>
-  value.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
 
 export const useCheckout = (itemsTotalCents: number, pixEnabled: boolean, settled: () => Promise<unknown>) => {
   const [observation, setObservation] = useState('');
@@ -43,10 +41,8 @@ export const useCheckout = (itemsTotalCents: number, pixEnabled: boolean, settle
   }, [accountOpen]);
 
   const address = data?.addresses.find(({ id }) => id === chosenId) ?? data?.addresses[0] ?? null;
-  const zone = data?.zones.find(
-    ({ neighborhood }) => address && normalize(neighborhood) === normalize(address.district),
-  );
-  const feeCents = fulfillment === 'delivery' ? (zone?.feeCents ?? null) : 0;
+  const quote = useDeliveryQuote(fulfillment === 'delivery' ? address : null);
+  const feeCents = fulfillment === 'delivery' ? (quote?.feeCents ?? null) : 0;
   const loyaltyCents = Math.min(data?.rewardCents ?? 0, itemsTotalCents);
   const couponCents = Math.round((itemsTotalCents * (coupon.coupon?.percent ?? 0)) / 100);
   const couponWins = couponCents > loyaltyCents;
@@ -95,6 +91,8 @@ export const useCheckout = (itemsTotalCents: number, pixEnabled: boolean, settle
     payOnReceipt,
     setPrefersReceipt,
     feeCents,
+    distanceMeters: quote?.distanceMeters ?? null,
+    quoting: fulfillment === 'delivery' && Boolean(address) && !quote,
     servedNeighborhoods: data?.zones.map(({ neighborhood }) => neighborhood) ?? [],
     discountCents,
     discountLabel: couponWins ? `Cupom ${coupon.coupon?.code}` : 'Desconto fidelidade',

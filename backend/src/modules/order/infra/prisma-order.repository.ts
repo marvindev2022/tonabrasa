@@ -1,3 +1,6 @@
+import { deliveryFee } from '../../store/domain/delivery-fee.js';
+import { settingsSchema } from '../../store/domain/settings.js';
+import { Route } from './route-map.js';
 import { randomInt } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client.js';
@@ -81,6 +84,14 @@ const demandOf = (items: DemandedItem[]): Record<string, number> => {
 export class PrismaOrderRepository extends OrderRepository {
   constructor(private readonly prisma: PrismaService) {
     super();
+  }
+
+  findAddress(userId: string, id: string) {
+    return this.prisma.address.findFirst({ where: { id, userId } });
+  }
+
+  async saveRoute(addressId: string, route: Route) {
+    await this.prisma.address.update({ where: { id: addressId }, data: route });
   }
 
   deliveryZones() {
@@ -328,6 +339,9 @@ export class PrismaOrderRepository extends OrderRepository {
         customerPhone: input.customerPhone,
         fulfillment: input.fulfillment,
         address: delivery?.address,
+        latitude: delivery?.latitude,
+        longitude: delivery?.longitude,
+        distanceMeters: delivery?.distanceMeters,
         observation: input.observation || null,
         subtotalCents,
         deliveryFeeCents,
@@ -405,8 +419,13 @@ export class PrismaOrderRepository extends OrderRepository {
     const zone = findZone(await tx.deliveryZone.findMany(), address.district);
     if (!zone) throw new BadRequestException('Delivery unavailable for this neighborhood');
     const { street, number, complement, district, city, state, zipCode } = address;
+    const settings = settingsSchema.parse((await tx.storeSettings.findUnique({ where: { id: 1 } })) ?? {});
+    const { latitude, longitude, distanceMeters } = address;
     return {
-      feeCents: zone.feeCents,
+      latitude,
+      longitude,
+      distanceMeters,
+      feeCents: deliveryFee(settings, zone.feeCents, distanceMeters),
       address: `${street}, ${number} ${complement} · ${district} · ${city}/${state} · ${zipCode}`,
     };
   }

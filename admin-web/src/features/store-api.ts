@@ -16,9 +16,12 @@ export interface StoreSettings {
   pixKey: string;
   pixName: string;
   pixCity: string;
+  location: string;
+  deliveryBaseCents: number;
+  deliveryPerKmCents: number;
 }
 
-const SETTINGS = 'paused hours { open close } phone address legalName document pixKey pixName pixCity';
+const SETTINGS = 'paused hours { open close } phone address legalName document pixKey pixName pixCity location deliveryBaseCents deliveryPerKmCents';
 
 export const fetchStore = () =>
   request<{ storeSettings: StoreSettings; deliveryZones: DeliveryZone[] }>(

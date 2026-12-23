@@ -3,6 +3,8 @@ import { request } from './api';
 import { onStoreChange } from './store-events';
 
 export interface StoreInfo {
+  deliveryBaseCents: number;
+  deliveryPerKmCents: number;
   open: boolean;
   pixEnabled: boolean;
   paused: boolean;
@@ -18,7 +20,7 @@ const REFRESH_MS = 10_000;
 const fetchStoreInfo = async () =>
   (
     await request<{ storeInfo: StoreInfo }>(
-      '{ storeInfo { open pixEnabled paused hours { open close } phone address legalName document } }',
+      '{ storeInfo { deliveryBaseCents deliveryPerKmCents open pixEnabled paused hours { open close } phone address legalName document } }',
     )
   ).storeInfo;
 

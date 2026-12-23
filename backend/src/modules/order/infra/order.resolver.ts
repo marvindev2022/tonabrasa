@@ -3,7 +3,7 @@ import { Args, ID, Mutation, Parent, Query, ResolveField, Resolver } from '@nest
 import { ViewerGuard, ViewerId } from '../../../shared/auth/viewer.guard.js';
 import { StoreService } from '../../store/app/store.service.js';
 import { OrderService } from '../app/order.service.js';
-import { DeliveryZoneType, LoyaltyType, OrderType, PlaceOrderInput } from './order.types.js';
+import { DeliveryQuoteType, DeliveryZoneType, LoyaltyType, OrderType, PlaceOrderInput } from './order.types.js';
 
 @UseGuards(ViewerGuard)
 @Resolver(() => OrderType)
@@ -21,6 +21,11 @@ export class OrderResolver {
   @Query(() => [DeliveryZoneType])
   deliveryZones() {
     return this.service.deliveryZones();
+  }
+
+  @Query(() => DeliveryQuoteType)
+  deliveryQuote(@Args('addressId', { type: () => ID }) addressId: string, @ViewerId() viewerId: string | null) {
+    return this.service.deliveryQuote(addressId, viewerId);
   }
 
   @Query(() => LoyaltyType)

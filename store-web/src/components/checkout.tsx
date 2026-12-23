@@ -65,7 +65,7 @@ export const Checkout = ({ itemsTotalCents, blocked, settled }: CheckoutProps) =
           <a className="link" href={accountLink('enderecos')}>
             Gerenciar endereços
           </a>
-          {checkout.address && checkout.feeCents === null && (
+          {checkout.address && !checkout.quoting && checkout.feeCents === null && (
             <p className="error">
               Ainda não entregamos nesse bairro. Atendemos: {checkout.servedNeighborhoods.join(', ')}.
             </p>
@@ -74,7 +74,10 @@ export const Checkout = ({ itemsTotalCents, blocked, settled }: CheckoutProps) =
       )}
       {delivery && checkout.feeCents !== null && checkout.address && (
         <p className="line-row muted">
-          <span>Taxa de entrega</span>
+          <span>
+            Taxa de entrega
+            {checkout.distanceMeters !== null && ` (${(checkout.distanceMeters / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km)`}
+          </span>
           <span>{formatMoney(checkout.feeCents)}</span>
         </p>
       )}

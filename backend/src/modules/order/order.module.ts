@@ -6,6 +6,7 @@ import { OrderService } from './app/order.service.js';
 import { OrderAdminResolver } from './infra/order-admin.resolver.js';
 import { OrderExpiryQueue } from './infra/order-expiry.queue.js';
 import { OrderResolver } from './infra/order.resolver.js';
+import { RouteMap } from './infra/route-map.js';
 import { PrismaOrderRepository } from './infra/prisma-order.repository.js';
 
 @Module({
@@ -15,6 +16,7 @@ import { PrismaOrderRepository } from './infra/prisma-order.repository.js';
     OrderAdminResolver,
     OrderService,
     OrderExpiryQueue,
+    RouteMap,
     { provide: OrderRepository, useClass: PrismaOrderRepository },
   ],
 })

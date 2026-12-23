@@ -1,7 +1,11 @@
+import { Address } from '../../../generated/prisma/client.js';
+import { Route } from '../infra/route-map.js';
 import { Loyalty } from '../domain/loyalty.js';
 import { NextStatus, Order, PlaceOrder, Sale, StoreOrder } from '../domain/order.js';
 
 export abstract class OrderRepository {
+  abstract findAddress(userId: string, id: string): Promise<Address | null>;
+  abstract saveRoute(addressId: string, route: Route): Promise<void>;
   abstract deliveryZones(): Promise<{ neighborhood: string; feeCents: number }[]>;
   abstract loyalty(userId: string): Promise<Loyalty>;
   abstract counterLoyalty(phone: string): Promise<Loyalty>;
