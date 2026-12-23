@@ -22,6 +22,7 @@ export abstract class OrderRepository {
     paymentMethod: string | null,
     codeConfirmed: boolean,
   ): Promise<boolean>;
+  abstract confirmCardPayment(orderId: string): Promise<boolean>;
   abstract countCodeAttempt(orderId: string, limit: number): Promise<number | null>;
   abstract sell(adminId: string, sale: Sale): Promise<StoreOrder>;
   abstract listSince(since: Date): Promise<StoreOrder[]>;

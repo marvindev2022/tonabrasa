@@ -24,6 +24,7 @@ export interface Order {
   couponCode: string | null;
   payOnReceipt: boolean;
   deliveryCode: string | null;
+  cardAvailable: boolean;
   totalCents: number;
   pixCode?: string | null;
   expiresAt: string;
@@ -46,7 +47,7 @@ export interface NewOrder {
 }
 
 const ORDER =
-  'rating pixCode deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
+  'rating pixCode cardAvailable deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
 
 export const fetchDeliveryQuote = async (addressId: string) =>
   (
@@ -74,6 +75,9 @@ export const fetchOrders = async () =>
 
 export const placeOrder = async (input: NewOrder) =>
   request(`mutation ($input: PlaceOrderInput!) { placeOrder(input: $input) { id } }`, { input });
+
+export const payWithCard = async (id: string) =>
+  (await request<{ payWithCard: string }>('mutation ($id: ID!) { payWithCard(id: $id) }', { id })).payWithCard;
 
 export const cancelOrder = async (id: string) =>
   (

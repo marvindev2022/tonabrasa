@@ -227,6 +227,18 @@ export class PrismaOrderRepository extends OrderRepository {
     return Math.min(rewardCents, subtotalCents);
   }
 
+  confirmCardPayment(orderId: string): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { id: orderId, status: 'pending_payment' },
+        data: { status: 'paid', paymentMethod: 'credit' },
+      });
+      if (count === 0) return false;
+      await tx.orderStatusHistory.create({ data: { orderId, status: 'paid' } });
+      return true;
+    });
+  }
+
   async countCodeAttempt(orderId: string, limit: number): Promise<number | null> {
     const [counted] = await this.prisma.order.updateManyAndReturn({
       where: { id: orderId, codeAttempts: { lt: limit } },

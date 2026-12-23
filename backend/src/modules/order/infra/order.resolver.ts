@@ -2,6 +2,7 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { ViewerGuard, ViewerId } from '../../../shared/auth/viewer.guard.js';
 import { StoreService } from '../../store/app/store.service.js';
+import { CardPaymentService } from '../app/card-payment.service.js';
 import { OrderService } from '../app/order.service.js';
 import { DeliveryQuoteType, DeliveryZoneType, LoyaltyType, OrderType, PlaceOrderInput } from './order.types.js';
 
@@ -11,11 +12,22 @@ export class OrderResolver {
   constructor(
     private readonly service: OrderService,
     private readonly store: StoreService,
+    private readonly cards: CardPaymentService,
   ) {}
 
   @ResolveField(() => String, { nullable: true })
   pixCode(@Parent() order: OrderType) {
     return this.store.pixFor(order);
+  }
+
+  @ResolveField(() => Boolean)
+  cardAvailable(@Parent() order: OrderType) {
+    return this.cards.available(order);
+  }
+
+  @Mutation(() => String)
+  payWithCard(@Args('id', { type: () => ID }) id: string, @ViewerId() viewerId: string | null) {
+    return this.cards.checkout(id, viewerId);
   }
 
   @Query(() => [DeliveryZoneType])
