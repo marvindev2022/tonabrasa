@@ -52,3 +52,14 @@ const categoryTargets: [RegExp, number][] = [
 
 export const defaultTargetOf = (categoryName: string): number =>
   categoryTargets.find(([pattern]) => pattern.test(categoryName))?.[1] ?? 35;
+
+export const priceFixes = (products: Product[], targetOf: (categoryId: string) => number) =>
+  products.flatMap((product) => {
+    const cost = costOf(product, products);
+    if (!cost) return [];
+    const target = targetOf(product.categoryId);
+    const health = healthOf(product.priceCents ? metricsOf(product.priceCents, cost).cmv : null, target);
+    return health === 'warning' || health === 'danger'
+      ? [{ id: product.id, name: product.name, fromCents: product.priceCents, priceCents: suggestedPrice(cost, target) }]
+      : [];
+  });
