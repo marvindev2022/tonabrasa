@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable, UnauthorizedException } from '@n
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { Env } from '../../../config/env.js';
+import { nextStatuses } from '../domain/order.js';
 import { OrderRepository } from './order.repository.js';
 
 export const STRIPE = Symbol('stripe');
@@ -45,10 +46,18 @@ export class CardPaymentService {
     if (event.type !== 'checkout.session.completed' || event.data.object.payment_status !== 'paid') return;
     const { id, metadata, payment_intent: intent } = event.data.object;
     const orderId = metadata?.orderId;
-    if (!orderId || (await this.orders.confirmCardPayment(orderId))) return;
+    if (!orderId || (await this.orders.confirmCardPayment(orderId, String(intent)))) return;
     const order = await this.orders.find(orderId);
     if (order && order.status !== 'cancelled' && order.paymentMethod === 'credit') return;
     await this.stripe.refunds.create({ payment_intent: String(intent) }, { idempotencyKey: `refund-${id}` });
+  }
+
+  async refundCancelled(orderId: string, to: string) {
+    if (to !== 'cancelled') return;
+    const order = await this.orders.find(orderId);
+    if (!order?.cardPaymentIntent || !nextStatuses(order.status, order.fulfillment).includes('cancelled')) return;
+    if (!this.stripe) throw new ConflictException('Card payment unavailable');
+    await this.stripe.refunds.create({ payment_intent: order.cardPaymentIntent }, { idempotencyKey: `refund-order-${orderId}` });
   }
 
   private get storeUrl() {

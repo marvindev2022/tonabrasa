@@ -154,6 +154,7 @@ export interface StoreOrder extends Order {
   userId: string;
   channel: string;
   paymentMethod: string | null;
+  cardPaymentIntent?: string | null;
   customerName: string;
   customerPhone: string;
 }

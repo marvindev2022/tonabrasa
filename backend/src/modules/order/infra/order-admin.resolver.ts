@@ -4,13 +4,14 @@ import { ForbiddenException, UseGuards } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { StoreAdminGuard } from '../../../shared/auth/store-admin.guard.js';
 import { ViewerId } from '../../../shared/auth/viewer.guard.js';
+import { CardPaymentService } from '../app/card-payment.service.js';
 import { OrderService } from '../app/order.service.js';
 import { CustomerInsightsType, LoyaltyType, ReportType, SaleInput, StoreOrderType } from './order.types.js';
 
 @UseGuards(StoreStaffGuard)
 @Resolver(() => StoreOrderType)
 export class OrderAdminResolver {
-  constructor(private readonly service: OrderService, private readonly notifications: OrderNotifications) {}
+  constructor(private readonly service: OrderService, private readonly notifications: OrderNotifications, private readonly cards: CardPaymentService) {}
 
   @Query(() => [StoreOrderType])
   storeOrders() {
@@ -30,6 +31,7 @@ export class OrderAdminResolver {
   ) {
     if (withoutCode && role !== 'store_admin') throw new ForbiddenException('Admin only');
     const proof = { code, skip: Boolean(withoutCode), byStore: Boolean(byStore) };
+    await this.cards.refundCancelled(id, status);
     const orders = await this.service.advance(id, status, adminId, paymentMethod, proof);
     this.notifications.statusChanged({ orderId: id, status });
     return orders;
