@@ -87,6 +87,8 @@ export const jumpedOrder = (order: StoreOrder, orders: StoreOrder[]) => {
 
 export const MAX_CODE_ATTEMPTS = 10;
 
+export const ratingSchema = z.number().int().min(1).max(5);
+
 export const placeOrderSchema = z
   .object({
     idempotencyKey: z.uuid(),

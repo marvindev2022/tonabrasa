@@ -8,6 +8,7 @@ import {
   MAX_CODE_ATTEMPTS,
   Order,
   orderIdSchema,
+  ratingSchema,
   orderStatusSchema,
   paymentMethodSchema,
   phoneSchema,
@@ -77,6 +78,13 @@ export class OrderService {
     if (!(await this.store.info()).open) throw new ConflictException('Store closed');
     if (order.fulfillment === 'delivery') await this.measured(userId, order.addressId!);
     return this.orders.place(userId, order);
+  }
+
+  async rate(id: string, stars: number, viewerId: string | null) {
+    const userId = required(viewerId);
+    const rated = await this.orders.rate(parse(orderIdSchema, id), userId, parse(ratingSchema, stars));
+    if (!rated) throw new ConflictException('Order cannot be rated');
+    return this.orders.listByUser(userId);
   }
 
   async cancel(id: string, viewerId: string | null) {

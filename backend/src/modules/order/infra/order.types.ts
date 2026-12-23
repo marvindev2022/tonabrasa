@@ -83,6 +83,9 @@ export class OrderType {
   @Field()
   payOnReceipt!: boolean;
 
+  @Field(() => Int, { nullable: true })
+  rating!: number | null;
+
   @Field(() => String, { nullable: true })
   deliveryCode!: string | null;
 

@@ -22,9 +22,10 @@ export interface StoreSettings {
   courierPercent: number;
   fuelPriceCents: number;
   kmPerLiter: number;
+  deliveryMinutes: number;
 }
 
-const SETTINGS = 'paused hours { open close } phone address legalName document pixKey pixName pixCity location deliveryBaseCents deliveryPerKmCents courierPercent fuelPriceCents kmPerLiter';
+const SETTINGS = 'paused hours { open close } phone address legalName document pixKey pixName pixCity location deliveryBaseCents deliveryPerKmCents courierPercent fuelPriceCents kmPerLiter deliveryMinutes';
 
 export const fetchStore = () =>
   request<{ storeSettings: StoreSettings; deliveryZones: DeliveryZone[] }>(

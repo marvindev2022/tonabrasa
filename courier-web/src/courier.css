@@ -16,7 +16,7 @@
 .content { max-width: 1200px; width: 100%; margin: 0 auto; }
 .sidebar-brand img { width: 44px; height: 44px; }
 @media (max-width: 899px) {
-  .sidebar nav { display: grid; grid-template-columns: repeat(4, 1fr); }
-  .sidebar nav button { flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 12px; letter-spacing: 0; }
+  .sidebar nav { display: grid; grid-template-columns: repeat(5, 1fr); }
+  .sidebar nav button { flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 11px; letter-spacing: 0; }
 }
 details.panel summary { cursor: pointer; }

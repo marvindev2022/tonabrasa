@@ -78,6 +78,18 @@ export class DeliveryRunType {
   orders!: StopType[];
 }
 
+@ObjectType('DoneDelivery')
+export class DoneDeliveryType {
+  @Field(() => Int)
+  number!: number;
+
+  @Field(() => Int, { nullable: true })
+  rating!: number | null;
+
+  @Field(() => Int)
+  minutes!: number;
+}
+
 @ObjectType('FinishedRun')
 export class FinishedRunType {
   @Field(() => ID)
@@ -103,6 +115,12 @@ export class FinishedRunType {
 
   @Field(() => [Int])
   orderNumbers!: number[];
+
+  @Field(() => Int, { nullable: true })
+  estimatedMinutes!: number | null;
+
+  @Field(() => [DoneDeliveryType])
+  deliveries!: DoneDeliveryType[];
 }
 
 @ObjectType('CourierRates')
@@ -115,6 +133,9 @@ export class CourierRatesType {
 
   @Field(() => Int)
   kmPerLiter!: number;
+
+  @Field(() => Int)
+  deliveryMinutes!: number;
 }
 
 @ObjectType('CourierReferral')

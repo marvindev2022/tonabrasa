@@ -9,6 +9,7 @@ import { Point, RouteMap } from '../../order/infra/route-map.js';
 import { StoreService } from '../../store/app/store.service.js';
 import { feeShare, fuelCost } from '../domain/earnings.js';
 import { referralProgress } from '../domain/referral.js';
+import { stopOrder } from '../domain/stop-order.js';
 
 const MAX_STOPS = 8;
 const OPEN = ['ready', 'out_for_delivery'];
@@ -79,7 +80,12 @@ export class DeliveryService {
     const since = new Date(Date.now() - parse(periodSchema, days) * DAY_MS);
     const runs = await this.prisma.deliveryRun.findMany({
       where: { courierId, finishedAt: { gte: since } },
-      include: { orders: { where: { status: 'completed' }, select: { number: true } } },
+      include: {
+        orders: {
+          where: { status: 'completed' },
+          include: { history: { where: { status: 'completed' } } },
+        },
+      },
       orderBy: { finishedAt: 'desc' },
     });
     return runs.map(({ orders, startedAt, finishedAt, ...run }) => ({
@@ -87,6 +93,12 @@ export class DeliveryService {
       finishedAt: finishedAt!,
       minutes: Math.round((finishedAt!.getTime() - startedAt.getTime()) / 60_000),
       orderNumbers: orders.map(({ number }) => number),
+      estimatedMinutes: run.durationSeconds === null ? null : Math.round(run.durationSeconds / 60),
+      deliveries: orders.map(({ number, rating, createdAt, history }) => ({
+        number,
+        rating,
+        minutes: Math.round(((history[0]?.changedAt ?? finishedAt!).getTime() - createdAt.getTime()) / 60_000),
+      })),
     }));
   }
 
@@ -115,10 +127,15 @@ export class DeliveryService {
     const chosen = await this.prisma.order.findMany({ where: { id: { in: ids } } });
     const inOrder = ids.map((id) => chosen.find((order) => order.id === id)!);
     const located = inOrder.filter((order) => order?.latitude != null && order.longitude != null);
-    const { location } = await this.store.settings();
+    const { location, deliveryMinutes } = await this.store.settings();
+    const secondsLeft = located.map((order) => deliveryMinutes * 60 - (Date.now() - order.createdAt.getTime()) / 1000);
     const trip =
       location && located.length
-        ? await this.routes.trip(location, located.map((order) => [order.latitude!, order.longitude!]))
+        ? await this.routes.trip(
+            location,
+            located.map((order) => [order.latitude!, order.longitude!]),
+            (seconds) => stopOrder(seconds, secondsLeft),
+          )
         : null;
     const sorted = trip
       ? [...trip.order.map((index) => located[index]), ...inOrder.filter((order) => !located.includes(order))]

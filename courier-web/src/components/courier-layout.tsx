@@ -1,16 +1,18 @@
-import { ChartColumn, History, LogOut, LucideIcon, Bike, Wallet } from 'lucide-react';
+import { ChartColumn, History, LogOut, LucideIcon, Bike, Star, Wallet } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import { signOut } from '../../../store-web/src/features/session';
 import { DeliveriesPage } from '../pages/deliveries-page';
 import { EarningsPage } from '../pages/earnings-page';
 import { FinancePage } from '../pages/finance-page';
 import { HistoryPage } from '../pages/history-page';
+import { PerformancePage } from '../pages/performance-page';
 
-type View = 'deliveries' | 'earnings' | 'history' | 'finance';
+type View = 'deliveries' | 'earnings' | 'performance' | 'history' | 'finance';
 
 const views: Record<View, { label: string; Icon: LucideIcon; page: ReactNode }> = {
   deliveries: { label: 'Entregas', Icon: Bike, page: <DeliveriesPage /> },
   earnings: { label: 'Ganhos', Icon: ChartColumn, page: <EarningsPage /> },
+  performance: { label: 'Desempenho', Icon: Star, page: <PerformancePage /> },
   history: { label: 'Histórico', Icon: History, page: <HistoryPage /> },
   finance: { label: 'Financeiro', Icon: Wallet, page: <FinancePage /> },
 };

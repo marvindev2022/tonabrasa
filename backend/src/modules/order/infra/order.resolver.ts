@@ -1,5 +1,5 @@
 import { UseGuards } from '@nestjs/common';
-import { Args, ID, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { ViewerGuard, ViewerId } from '../../../shared/auth/viewer.guard.js';
 import { StoreService } from '../../store/app/store.service.js';
 import { OrderService } from '../app/order.service.js';
@@ -41,6 +41,15 @@ export class OrderResolver {
   @Mutation(() => OrderType)
   placeOrder(@Args('input') input: PlaceOrderInput, @ViewerId() viewerId: string | null) {
     return this.service.place(input, viewerId);
+  }
+
+  @Mutation(() => [OrderType])
+  rateOrder(
+    @Args('id', { type: () => ID }) id: string,
+    @Args('stars', { type: () => Int }) stars: number,
+    @ViewerId() viewerId: string | null,
+  ) {
+    return this.service.rate(id, stars, viewerId);
   }
 
   @Mutation(() => [OrderType])

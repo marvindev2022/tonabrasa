@@ -259,6 +259,14 @@ export class PrismaOrderRepository extends OrderRepository {
     });
   }
 
+  async rate(orderId: string, userId: string, stars: number) {
+    const { count } = await this.prisma.order.updateMany({
+      where: { id: orderId, userId, status: 'completed', fulfillment: 'delivery', rating: null },
+      data: { rating: stars },
+    });
+    return count === 1;
+  }
+
   cancelPending(orderId: string, userId: string): Promise<boolean> {
     return this.prisma.$transaction((tx) => this.release(tx, orderId, userId, userId));
   }
