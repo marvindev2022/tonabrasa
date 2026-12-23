@@ -66,6 +66,7 @@ model Address {
   latitude       Float?
   longitude      Float?
   distanceMeters Int?     @map("distance_meters")
+  durationSeconds Int? @map("duration_seconds")
   isDefault  Boolean  @default(false) @map("is_default")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
@@ -87,6 +88,9 @@ model StoreSettings {
   location           String @default("")
   deliveryBaseCents  Int    @default(0) @map("delivery_base_cents")
   deliveryPerKmCents Int    @default(0) @map("delivery_per_km_cents")
+  courierPercent     Int    @default(60) @map("courier_percent")
+  fuelPriceCents     Int    @default(620) @map("fuel_price_cents")
+  kmPerLiter         Int    @default(40) @map("km_per_liter")
 
   @@map("store_settings")
 }
@@ -122,6 +126,7 @@ model Order {
   latitude         Float?
   longitude        Float?
   distanceMeters   Int?                 @map("distance_meters")
+  durationSeconds Int? @map("duration_seconds")
   status           String               @default("pending_payment")
   subtotalCents    Int                  @map("subtotal_cents")
   deliveryFeeCents Int                  @map("delivery_fee_cents")
@@ -135,6 +140,7 @@ model Order {
   runPosition      Int?                 @map("run_position")
   deliveryCode     String?              @map("delivery_code")
   codeAttempts     Int                  @default(0) @map("code_attempts")
+  pickupCode       String?              @map("pickup_code")
   codeConfirmed    Boolean              @default(false) @map("code_confirmed")
   observation      String?
   couponCode       String?              @map("coupon_code")
@@ -154,7 +160,10 @@ model DeliveryRun {
   id             String    @id @default(uuid()) @db.Uuid
   courierId      String    @map("courier_id") @db.Uuid
   distanceMeters Int?      @map("distance_meters")
+  durationSeconds Int? @map("duration_seconds")
   path           Json?
+  feeShareCents  Int       @default(0) @map("fee_share_cents")
+  fuelCents      Int       @default(0) @map("fuel_cents")
   startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz
   finishedAt     DateTime? @map("finished_at") @db.Timestamptz
   orders         Order[]

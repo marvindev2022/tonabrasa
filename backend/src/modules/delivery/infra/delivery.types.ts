@@ -1,4 +1,4 @@
-import { Field, Float, ID, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Float, GraphQLISODateTime, ID, Int, ObjectType } from '@nestjs/graphql';
 
 @ObjectType('Stop')
 export class StopType {
@@ -34,6 +34,21 @@ export class StopType {
 
   @Field()
   payOnReceipt!: boolean;
+
+  @Field(() => String, { nullable: true })
+  pickupCode!: string | null;
+
+  @Field(() => Int, { nullable: true })
+  distanceMeters!: number | null;
+
+  @Field(() => Int, { nullable: true })
+  durationSeconds!: number | null;
+
+  @Field(() => Int)
+  earningCents!: number;
+
+  @Field(() => Int)
+  fuelCents!: number;
 }
 
 @ObjectType('DeliveryRun')
@@ -44,6 +59,15 @@ export class DeliveryRunType {
   @Field(() => Int, { nullable: true })
   distanceMeters!: number | null;
 
+  @Field(() => Int, { nullable: true })
+  durationSeconds!: number | null;
+
+  @Field(() => Int)
+  feeShareCents!: number;
+
+  @Field(() => Int)
+  fuelCents!: number;
+
   @Field()
   origin!: string;
 
@@ -52,4 +76,43 @@ export class DeliveryRunType {
 
   @Field(() => [StopType])
   orders!: StopType[];
+}
+
+@ObjectType('FinishedRun')
+export class FinishedRunType {
+  @Field(() => ID)
+  id!: string;
+
+  @Field(() => ID)
+  courierId!: string;
+
+  @Field(() => GraphQLISODateTime)
+  finishedAt!: Date;
+
+  @Field(() => Int)
+  minutes!: number;
+
+  @Field(() => Int, { nullable: true })
+  distanceMeters!: number | null;
+
+  @Field(() => Int)
+  feeShareCents!: number;
+
+  @Field(() => Int)
+  fuelCents!: number;
+
+  @Field(() => [Int])
+  orderNumbers!: number[];
+}
+
+@ObjectType('CourierRates')
+export class CourierRatesType {
+  @Field(() => Int)
+  courierPercent!: number;
+
+  @Field(() => Int)
+  fuelPriceCents!: number;
+
+  @Field(() => Int)
+  kmPerLiter!: number;
 }

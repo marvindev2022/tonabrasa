@@ -17,7 +17,8 @@
     "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@fontsource/inter": "^5.3.2"
+    "@fontsource/inter": "^5.3.2",
+    "lucide-react": "^1.95.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

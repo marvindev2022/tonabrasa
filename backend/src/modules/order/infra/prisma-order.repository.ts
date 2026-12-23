@@ -342,6 +342,8 @@ export class PrismaOrderRepository extends OrderRepository {
         latitude: delivery?.latitude,
         longitude: delivery?.longitude,
         distanceMeters: delivery?.distanceMeters,
+        durationSeconds: delivery?.durationSeconds,
+        pickupCode: input.fulfillment === 'delivery' ? String(randomInt(10_000)).padStart(4, '0') : null,
         observation: input.observation || null,
         subtotalCents,
         deliveryFeeCents,
@@ -420,11 +422,12 @@ export class PrismaOrderRepository extends OrderRepository {
     if (!zone) throw new BadRequestException('Delivery unavailable for this neighborhood');
     const { street, number, complement, district, city, state, zipCode } = address;
     const settings = settingsSchema.parse((await tx.storeSettings.findUnique({ where: { id: 1 } })) ?? {});
-    const { latitude, longitude, distanceMeters } = address;
+    const { latitude, longitude, distanceMeters, durationSeconds } = address;
     return {
       latitude,
       longitude,
       distanceMeters,
+      durationSeconds,
       feeCents: deliveryFee(settings, zone.feeCents, distanceMeters),
       address: `${street}, ${number} ${complement} · ${district} · ${city}/${state} · ${zipCode}`,
     };

@@ -1,10 +1,11 @@
 import { UseGuards } from '@nestjs/common';
-import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CourierGuard } from '../../../shared/auth/courier.guard.js';
+import { StoreAdminGuard } from '../../../shared/auth/store-admin.guard.js';
 import { ViewerId } from '../../../shared/auth/viewer.guard.js';
 import { OrderNotifications } from '../../notification/infra/order-notifications.js';
 import { DeliveryService } from '../app/delivery.service.js';
-import { DeliveryRunType, StopType } from './delivery.types.js';
+import { CourierRatesType, DeliveryRunType, FinishedRunType, StopType } from './delivery.types.js';
 
 @UseGuards(CourierGuard)
 @Resolver()
@@ -22,6 +23,22 @@ export class DeliveryResolver {
   @Query(() => DeliveryRunType, { nullable: true })
   deliveryRun(@ViewerId() courierId: string) {
     return this.service.activeRun(courierId);
+  }
+
+  @Query(() => CourierRatesType)
+  courierRates() {
+    return this.service.rates();
+  }
+
+  @Query(() => [FinishedRunType])
+  myRuns(@Args('days', { type: () => Int }) days: number, @ViewerId() courierId: string) {
+    return this.service.history(courierId, days);
+  }
+
+  @UseGuards(StoreAdminGuard)
+  @Query(() => [FinishedRunType])
+  courierRuns(@Args('days', { type: () => Int }) days: number) {
+    return this.service.history(undefined, days);
   }
 
   @Mutation(() => Boolean)

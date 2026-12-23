@@ -3,6 +3,7 @@ import { formatMoney } from '../../../store-web/src/features/money';
 import { useAction } from '../../../store-web/src/features/use-action';
 import { deliverOrder, Stop } from '../features/delivery-api';
 import { deliveryError } from '../features/delivery-error';
+import { trip } from '../features/format';
 import { googleMapsLink, wazeLink } from '../features/navigation';
 
 interface StopCardProps {
@@ -34,6 +35,15 @@ export const StopCard = ({ stop, position, onDelivered }: StopCardProps) => {
         {position}. #{stop.number} · {stop.customerName}
       </h2>
       <p>{stop.address}</p>
+      <p className="line-row">
+        <span className="muted">{trip(stop.distanceMeters, stop.durationSeconds)} da loja</span>
+        <strong>{formatMoney(stop.earningCents)}</strong>
+      </p>
+      {!done && stop.pickupCode && (
+        <p>
+          Código de retirada: <strong>{stop.pickupCode}</strong>
+        </p>
+      )}
       {stop.observation && <p className="muted">Obs.: {stop.observation}</p>}
       {done && <p className="muted">{stop.status === 'completed' ? 'Entregue' : 'Encerrado pela loja'}</p>}
       {!done && (

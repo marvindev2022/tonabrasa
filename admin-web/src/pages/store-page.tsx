@@ -1,4 +1,5 @@
 import { Skeleton } from '../../../store-web/src/components/skeleton';
+import { CourierPayouts } from '../components/courier-payouts';
 import { SettingsForm } from '../components/settings-form';
 import { Team } from '../components/team';
 import { Zones } from '../components/zones';
@@ -26,6 +27,7 @@ export const StorePage = () => {
           onRemove={(neighborhood) => void change(() => deleteZone(neighborhood))}
         />
         <Team />
+        <CourierPayouts />
       </div>
     </div>
   );

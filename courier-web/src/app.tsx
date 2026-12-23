@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { brand } from '../../store-web/src/brand';
 import { accessToken, isSignedIn, signIn, signOut } from '../../store-web/src/features/session';
-import { Deliveries } from './components/deliveries';
+import { CourierLayout } from './components/courier-layout';
 import { canDeliver } from './features/role';
 
 type Access = 'checking' | 'visitor' | 'denied' | 'courier';
@@ -21,7 +21,7 @@ export const App = () => {
     });
   }, []);
 
-  if (access === 'courier') return <Deliveries />;
+  if (access === 'courier') return <CourierLayout />;
   return (
     <main className="gate">
       <img src="/art/motoboy.webp" alt="Brasinha de moto, fazendo entrega" />

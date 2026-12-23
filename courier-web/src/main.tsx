@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { Toaster } from '../../store-web/src/components/toaster';
 import { completeSignIn } from '../../store-web/src/features/session';
 import '../../admin-web/src/base.css';
+import '../../admin-web/src/admin.css';
 import './courier.css';
 import { App } from './app';
 
