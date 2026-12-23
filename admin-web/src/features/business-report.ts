@@ -6,7 +6,8 @@ import { monthlyResult } from './monthly-result';
 
 const ASSUMED_CMV = 0.35;
 const LOW_MARGIN = 0.5;
-const PRICE_STEP = 0.05;
+const PRICE_STEP = 0.1;
+const HEAVY_COST = 0.3;
 export const PERIOD_DAYS = 30;
 
 interface Input {
@@ -69,6 +70,26 @@ export const analyze = ({ report, expenses, products, courierCents, targetProfit
   const actions: { title: string; detail: string }[] = [];
   const add = (title: string, detail: string) => actions.push({ title, detail });
 
+  const fixed = expenses.filter(({ kind }) => kind === 'fixed').sort((a, b) => b.value - a.value)[0];
+  const heavy = fixed && revenue > 0 && fixed.value > revenue * HEAVY_COST;
+  if (heavy) {
+    const healthy = Math.round(revenue * HEAVY_COST);
+    add(
+      `Reduza o custo de ${fixed.name}`,
+      `Ele consome ${percent(fixed.value / revenue)} do faturamento. Trazer para ${percent(HEAVY_COST)} (${formatMoney(healthy)}) economiza ${formatMoney(fixed.value - healthy)} por mês. Para manter o valor atual, seria preciso faturar ${formatMoney(Math.round(fixed.value / HEAVY_COST))}.`,
+    );
+  }
+  const weakest = items
+    .filter(({ margin }) => margin !== null && margin < LOW_MARGIN)
+    .sort((a, b) => b.revenueCents - a.revenueCents)
+    .slice(0, 2);
+  if (revenue && (weakest.length || profitCents < 0)) {
+    const variableRatio = base.variableCents / revenue;
+    add(
+      `Suba os preços em ${percent(PRICE_STEP)}`,
+      `Um aumento médio de ${percent(PRICE_STEP)} traz cerca de ${formatMoney(Math.round(revenue * PRICE_STEP * (1 - variableRatio)))} a mais por mês, se as vendas se mantiverem.${weakest.length ? ` Comece por ${weakest.map(({ name }) => name).join(' e ')}, que vendem bem com margem baixa.` : ''}`,
+    );
+  }
   if (targetCents && targetCents > revenue && report.averageCents) {
     const orders = Math.ceil((targetCents - revenue) / report.averageCents / PERIOD_DAYS);
     add(
@@ -76,18 +97,14 @@ export const analyze = ({ report, expenses, products, courierCents, targetProfit
       `Faltam ${formatMoney(targetCents - revenue)} no mês para a sua meta. Com o ticket médio de ${formatMoney(report.averageCents)}, é isso por dia.`,
     );
   }
-  const weak = items.find(({ margin }) => margin !== null && margin < LOW_MARGIN);
-  if (weak) {
-    add(
-      `Reveja o preço de ${weak.name}`,
-      `Vende bem, mas a margem é de ${percent(weak.margin!)}. Subir 5% traria cerca de ${formatMoney(Math.round(weak.revenueCents * PRICE_STEP))} a mais por mês, se as vendas se mantiverem.`,
-    );
-  }
-  const strong = [...items].filter(({ margin }) => margin !== null).sort((a, b) => b.margin! - a.margin! || a.sold - b.sold)[0];
+  const typicalSales = items.reduce((sum, { sold }) => sum + sold, 0) / (items.length || 1);
+  const strong = items
+    .filter(({ margin, sold }) => margin !== null && sold >= typicalSales)
+    .sort((a, b) => b.margin! - a.margin!)[0];
   if (strong) {
     add(
       `Ofereça mais ${strong.name}`,
-      `É o item de maior margem (${percent(strong.margin!)}) e saiu ${strong.sold} vezes. Coloque em destaque ou num combo.`,
+      `Já tem boa saída (${strong.sold} vendidos) e margem de ${percent(strong.margin!)}. Coloque em destaque ou num combo.`,
     );
   }
   if (courierCents > report.deliveryFeeCents) {
@@ -96,8 +113,7 @@ export const analyze = ({ report, expenses, products, courierCents, targetProfit
       `O motoboy custou ${formatMoney(courierCents)} e as taxas cobraram ${formatMoney(report.deliveryFeeCents)}. Aumente o preço por km na aba Loja.`,
     );
   }
-  const fixed = expenses.filter(({ kind }) => kind === 'fixed').sort((a, b) => b.value - a.value)[0];
-  if (fixed && contribution > 0) {
+  if (fixed && !heavy && contribution > 0) {
     add(
       `Negocie o maior custo fixo: ${fixed.name}`,
       `Cortar 10% (${formatMoney(Math.round(fixed.value / 10))}) baixa em ${formatMoney(Math.round(fixed.value / 10 / contribution))} o quanto você precisa faturar para empatar.`,

@@ -74,7 +74,7 @@ const Content = ({ report, expenses, products, courierCents }: Omit<BusinessRepo
         <h2>Para onde o dinheiro sai</h2>
         <p className="muted">
           Entraram {formatMoney(result.revenue)}. Depois de tudo, {result.profitCents >= 0 ? 'sobraram' : 'faltaram'}{' '}
-          {formatMoney(Math.abs(result.profitCents))}, ou {formatMoney(result.perOrderLeftCents)} por pedido.
+          {formatMoney(Math.abs(result.profitCents))}, ou {formatMoney(Math.abs(result.perOrderLeftCents))} por pedido.
         </p>
         {result.outflows.map(({ name, cents }) => (
           <div className="rank" key={name}>

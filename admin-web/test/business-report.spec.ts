@@ -26,7 +26,7 @@ describe('analyze', () => {
     expect(result).toMatchObject({ profitCents: 100_000, breakEvenCents: 833_333, targetCents: 1_500_000 });
     expect(result.items[0]).toMatchObject({ goal: 150, margin: 0.7 });
     expect(result.actions.map(({ title }) => title)).toEqual(
-      expect.arrayContaining(['Venda mais 4 pedidos por dia', 'A entrega está dando prejuízo']),
+      expect.arrayContaining(['Reduza o custo de aluguel', 'Venda mais 4 pedidos por dia', 'A entrega está dando prejuízo']),
     );
   });
 });
