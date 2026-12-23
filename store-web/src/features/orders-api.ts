@@ -1,0 +1,84 @@
+import { request, setCartItem } from './api';
+import { storage } from './storage';
+
+export type Fulfillment = 'delivery' | 'pickup';
+
+export interface DeliveryZone {
+  neighborhood: string;
+  feeCents: number;
+}
+
+export interface Order {
+  id: string;
+  number: number;
+  fulfillment: Fulfillment;
+  address: string | null;
+  status: string;
+  deliveryFeeCents: number;
+  discountCents: number;
+  couponCode: string | null;
+  payOnReceipt: boolean;
+  deliveryCode: string | null;
+  totalCents: number;
+  pixCode?: string | null;
+  expiresAt: string;
+  createdAt: string;
+  items: { productId: string; productName: string; quantity: number; unitPriceCents: number; notes: string | null; observation: string | null }[];
+  observation: string | null;
+}
+
+export interface NewOrder {
+  idempotencyKey: string;
+  fulfillment: Fulfillment;
+  addressId: string | null;
+  payOnReceipt: boolean;
+  customerName: string;
+  customerPhone: string;
+  expectedTotalCents: number;
+  observation: string;
+  couponCode: string | null;
+}
+
+const ORDER =
+  'pixCode deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
+
+export const fetchDeliveryZones = async () =>
+  (await request<{ deliveryZones: DeliveryZone[] }>('{ deliveryZones { neighborhood feeCents } }'))
+    .deliveryZones;
+
+export interface Loyalty {
+  progress: number;
+  goal: number;
+  rewardCents: number;
+}
+
+export const fetchLoyalty = async () =>
+  (await request<{ loyalty: Loyalty }>('{ loyalty { progress goal rewardCents } }')).loyalty;
+
+export const fetchOrders = async () =>
+  (await request<{ myOrders: Order[] }>(`{ myOrders { ${ORDER} } }`)).myOrders;
+
+export const placeOrder = async (input: NewOrder) =>
+  request(`mutation ($input: PlaceOrderInput!) { placeOrder(input: $input) { id } }`, { input });
+
+export const cancelOrder = async (id: string) =>
+  (
+    await request<{ cancelOrder: Order[] }>(
+      `mutation ($id: ID!) { cancelOrder(id: $id) { ${ORDER} } }`,
+      { id },
+    )
+  ).cancelOrder;
+
+export const orderAgain = async ({ items }: Order): Promise<number> => {
+  let added = 0;
+  for (const { productId, quantity } of items) {
+    try {
+      const cart = await setCartItem({ cartId: storage.cartId(), productId, quantity });
+      storage.saveCartId(cart.id);
+      added += 1;
+    } catch {
+      continue;
+    }
+  }
+  return added;
+};

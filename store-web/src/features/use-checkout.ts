@@ -1,0 +1,106 @@
+import { enablePush } from './push';
+import { useEffect, useRef, useState } from 'react';
+import { openAccount, useAccountSection } from './account-modal';
+import { Address, fetchAddresses, fetchProfile, Profile } from './account-api';
+import { DeliveryZone, fetchDeliveryZones, fetchLoyalty, Fulfillment, placeOrder } from './orders-api';
+import { useAction } from './use-action';
+import { useCoupon } from './use-coupon';
+
+const messages: [RegExp, string][] = [
+  [/Store closed/, 'A loja está fechada no momento.'],
+  [/Unavailable/, 'Um item esgotou. Revise o carrinho.'],
+  [/Price changed/, 'Os preços mudaram. Confira o total e tente de novo.'],
+  [/Coupon/, 'Esse cupom não vale mais. Remova ou troque o cupom.'],
+  [/Too many pending/, 'Você já tem 3 pedidos aguardando pagamento. Cancele um para continuar.'],
+  [/neighborhood/, 'Ainda não entregamos nesse bairro. Escolha retirada.'],
+];
+
+const normalize = (value: string) =>
+  value.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
+
+export const useCheckout = (itemsTotalCents: number, pixEnabled: boolean, settled: () => Promise<unknown>) => {
+  const [observation, setObservation] = useState('');
+  const [fulfillment, setFulfillment] = useState<Fulfillment>('pickup');
+  const [prefersReceipt, setPrefersReceipt] = useState(false);
+  const payOnReceipt = prefersReceipt || !pixEnabled;
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [data, setData] = useState<{ profile: Profile; addresses: Address[]; zones: DeliveryZone[]; rewardCents: number } | null>(null);
+  const idempotencyKey = useRef(crypto.randomUUID());
+  const action = useAction();
+  const coupon = useCoupon();
+
+  const accountOpen = useAccountSection() !== null;
+
+  useEffect(() => {
+    if (accountOpen) return;
+    Promise.all([fetchProfile(), fetchAddresses(), fetchDeliveryZones(), fetchLoyalty()]).then(
+      ([profile, addresses, zones, { rewardCents }]) => setData({ profile, addresses, zones, rewardCents }),
+      () => undefined,
+    );
+  }, [accountOpen]);
+
+  const address = data?.addresses.find(({ id }) => id === chosenId) ?? data?.addresses[0] ?? null;
+  const zone = data?.zones.find(
+    ({ neighborhood }) => address && normalize(neighborhood) === normalize(address.district),
+  );
+  const feeCents = fulfillment === 'delivery' ? (zone?.feeCents ?? null) : 0;
+  const loyaltyCents = Math.min(data?.rewardCents ?? 0, itemsTotalCents);
+  const couponCents = Math.round((itemsTotalCents * (coupon.coupon?.percent ?? 0)) / 100);
+  const couponWins = couponCents > loyaltyCents;
+  const discountCents = couponWins ? couponCents : loyaltyCents;
+  const totalCents = itemsTotalCents + (feeCents ?? 0) - discountCents;
+  const ready = Boolean(data) && (fulfillment === 'pickup' || (Boolean(address) && feeCents !== null));
+
+  const submit = () => {
+    void enablePush().catch(() => null);
+    return action.run(async () => {
+      try {
+        await settled();
+        await placeOrder({
+          observation,
+          couponCode: coupon.coupon?.code ?? null,
+          idempotencyKey: idempotencyKey.current,
+          fulfillment,
+          payOnReceipt,
+          addressId: fulfillment === 'delivery' ? (address?.id ?? null) : null,
+          customerName: data!.profile.name,
+          customerPhone: data!.profile.phone ?? '',
+          expectedTotalCents: totalCents,
+        });
+      } catch (error) {
+        const { message } = error as Error;
+        throw new Error(
+          messages.find(([pattern]) => pattern.test(message))?.[1] ?? 'Não foi possível fazer o pedido.',
+          { cause: error },
+        );
+      }
+      if (couponWins) coupon.clear();
+      else setData((current) => current && { ...current, rewardCents: 0 });
+      openAccount('pedidos');
+      setObservation('');
+      idempotencyKey.current = crypto.randomUUID();
+    });
+  };
+
+  return {
+    ...action,
+    fulfillment,
+    setFulfillment,
+    addresses: data?.addresses ?? null,
+    address,
+    setChosenId,
+    payOnReceipt,
+    setPrefersReceipt,
+    feeCents,
+    servedNeighborhoods: data?.zones.map(({ neighborhood }) => neighborhood) ?? [],
+    discountCents,
+    discountLabel: couponWins ? `Cupom ${coupon.coupon?.code}` : 'Desconto fidelidade',
+    couponKept: Boolean(coupon.coupon) && !couponWins,
+    coupon,
+    totalCents,
+    ready,
+    submit,
+    observation,
+    setObservation,
+  };
+};
