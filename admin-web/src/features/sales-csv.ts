@@ -11,7 +11,8 @@ const cell = (value: string): string => {
 
 export const salesCsv = (sales: StoreOrder[]): string => {
   const header = ['Pedido', 'Data', 'Origem', 'Cliente', 'Pagamento', 'Itens', 'Desconto', 'Entrega', 'Total'];
-  const rows = sales.map((sale) => [
+  const byDate = [...sales].sort((first, second) => first.createdAt.localeCompare(second.createdAt));
+  const rows = byDate.map((sale) => [
     String(sale.number),
     dateTime.format(new Date(sale.createdAt)),
     channelLabels[sale.channel],

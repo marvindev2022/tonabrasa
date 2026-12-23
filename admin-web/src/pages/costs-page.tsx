@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Skeleton } from '../../../store-web/src/components/skeleton';
 import { formatMoney } from '../../../store-web/src/features/money';
 import { useAction } from '../../../store-web/src/features/use-action';
+import { BusinessReport } from '../components/business-report';
 import { ExpenseList } from '../components/expense-list';
 import { Metric } from '../components/metric';
 import { addExpense, deleteExpense, Expense, fetchExpenses } from '../features/expense-api';
@@ -15,6 +16,7 @@ export const CostsPage = () => {
   const report = useReport(DAYS);
   const [expenses, setExpenses] = useState<Expense[] | null>(null);
   const { pending, run } = useAction();
+  const [analyzing, setAnalyzing] = useState(false);
 
   const refresh = useCallback(async () => setExpenses(await fetchExpenses()), []);
 
@@ -37,6 +39,10 @@ export const CostsPage = () => {
   return (
     <>
       <h2>Últimos {DAYS} dias</h2>
+      <button type="button" className="button" onClick={() => setAnalyzing(true)}>
+        Analisar e ver o que fazer
+      </button>
+      {analyzing && <BusinessReport report={report} expenses={expenses} onClose={() => setAnalyzing(false)} />}
       <div className="metrics">
         <Metric label="Faturamento" value={formatMoney(report.revenueCents)} />
         <Metric label={`Mercadoria (CMV ${Math.round(cmvRatio * 100)}%)`} value={formatMoney(result.goodsCents)} />
