@@ -8,7 +8,7 @@ import { UPLOADS_DIR } from './modules/catalog/infra/upload.controller.js';
 import { rateLimit } from './shared/http/rate-limit.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
   app.disable('x-powered-by');

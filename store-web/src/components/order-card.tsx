@@ -1,6 +1,7 @@
 import { formatMoney, formatPrice } from '../features/money';
 import { statusLabels } from '../features/order-status';
 import { Order } from '../features/orders-api';
+import { CardPayment } from './card-payment';
 import { PixPayment } from './pix-payment';
 
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -75,6 +76,7 @@ export const OrderCard = ({ order, pending, onCancel, onOrderAgain, onRate }: Or
     {order.status === 'pending_payment' && (
       <>
         <p className="success">Itens reservados até {time.format(new Date(order.expiresAt))}.</p>
+        {order.cardAvailable && <CardPayment orderId={order.id} />}
         {order.pixCode && <PixPayment code={order.pixCode} />}
       </>
     )}

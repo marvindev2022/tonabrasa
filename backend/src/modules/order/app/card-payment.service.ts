@@ -1,0 +1,57 @@
+import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import Stripe from 'stripe';
+import { Env } from '../../../config/env.js';
+import { OrderRepository } from './order.repository.js';
+
+export const STRIPE = Symbol('stripe');
+
+@Injectable()
+export class CardPaymentService {
+  constructor(
+    @Inject(STRIPE) private readonly stripe: Stripe | null,
+    private readonly orders: OrderRepository,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
+
+  available({ status, totalCents }: { status: string; totalCents: number }) {
+    return Boolean(this.stripe && this.storeUrl) && status === 'pending_payment' && totalCents > 0;
+  }
+
+  async checkout(orderId: string, userId: string | null) {
+    if (!userId) throw new UnauthorizedException();
+    const order = (await this.orders.listByUser(userId)).find(({ id }) => id === orderId);
+    if (!order || !this.available(order)) throw new ConflictException('Card payment unavailable');
+    const session = await this.stripe!.checkout.sessions.create(
+      {
+        mode: 'payment',
+        allowed_payment_method_types: ['card'],
+        metadata: { orderId },
+        line_items: [
+          { quantity: 1, price_data: { currency: 'brl', unit_amount: order.totalCents, product_data: { name: `Pedido ${order.number}` } } },
+        ],
+        success_url: `${this.storeUrl}/#conta/pedidos`,
+        cancel_url: `${this.storeUrl}/#conta/pedidos`,
+      },
+      { idempotencyKey: `checkout-${orderId}` },
+    );
+    return session.url!;
+  }
+
+  async receive(payload: Buffer, signature: string) {
+    const secret = this.config.get('STRIPE_WEBHOOK_SECRET', { infer: true });
+    if (!this.stripe || !secret) throw new ConflictException('Card payment unavailable');
+    const event = this.stripe.webhooks.constructEvent(payload, signature, secret);
+    if (event.type !== 'checkout.session.completed' || event.data.object.payment_status !== 'paid') return;
+    const { id, metadata, payment_intent: intent } = event.data.object;
+    const orderId = metadata?.orderId;
+    if (!orderId || (await this.orders.confirmCardPayment(orderId))) return;
+    const order = await this.orders.find(orderId);
+    if (order && order.status !== 'cancelled' && order.paymentMethod === 'credit') return;
+    await this.stripe.refunds.create({ payment_intent: String(intent) }, { idempotencyKey: `refund-${id}` });
+  }
+
+  private get storeUrl() {
+    return this.config.get('STORE_WEB_URL', { infer: true });
+  }
+}
