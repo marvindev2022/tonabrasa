@@ -8,8 +8,8 @@ import { PrismaService } from '../src/shared/database/prisma.service.js';
 const first = '7b0c6a52-3b0e-4f0a-9c3b-1f2b9a5d4e11';
 const second = '8c1d7b63-4c1f-4a1b-8d4c-2a3c0b6e5f22';
 const orders = [
-  { id: first, latitude: -22.7, longitude: -43.3 },
-  { id: second, latitude: -22.6, longitude: -43.2 },
+  { id: first, latitude: -22.7, longitude: -43.3, createdAt: new Date() },
+  { id: second, latitude: -22.6, longitude: -43.2, createdAt: new Date() },
 ];
 
 const serviceWith = (taken: boolean, mine: object | null = null) => {

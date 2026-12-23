@@ -39,6 +39,7 @@ export const SettingsForm = ({ settings, pending, onSave }: SettingsFormProps) =
       courierPercent: Number(text('courierPercent')),
       fuelPriceCents: toCents(text('fuelPrice') || '0'),
       kmPerLiter: Number(text('kmPerLiter')),
+      deliveryMinutes: Number(text('deliveryMinutes')),
     });
   };
 
@@ -66,6 +67,7 @@ export const SettingsForm = ({ settings, pending, onSave }: SettingsFormProps) =
       <Field label="Taxa mínima (R$)" name="deliveryBase" inputMode="decimal" pattern="\d{1,4}([.,]\d{1,2})?" defaultValue={amount(settings.deliveryBaseCents)} />
       <Field label="Valor por km (R$)" name="deliveryPerKm" inputMode="decimal" pattern="\d{1,4}([.,]\d{1,2})?" defaultValue={amount(settings.deliveryPerKmCents)} />
       <h2>Entregador</h2>
+      <Field label="Prazo de entrega (minutos)" name="deliveryMinutes" type="number" min={10} max={240} required defaultValue={settings.deliveryMinutes} />
       <Field label="Parte da taxa que fica com o entregador (%)" name="courierPercent" type="number" min={0} max={100} required defaultValue={settings.courierPercent} />
       <Field label="Preço do litro de combustível (R$)" name="fuelPrice" inputMode="decimal" pattern="\d{1,2}([.,]\d{1,2})?" defaultValue={amount(settings.fuelPriceCents)} />
       <Field label="Consumo da moto (km por litro)" name="kmPerLiter" type="number" min={1} max={200} required defaultValue={settings.kmPerLiter} />

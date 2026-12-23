@@ -54,12 +54,14 @@ export interface FinishedRun {
   feeShareCents: number;
   fuelCents: number;
   orderNumbers: number[];
+  estimatedMinutes: number | null;
+  deliveries: { number: number; rating: number | null; minutes: number }[];
 }
 
 export const fetchRuns = async (days: number) =>
   (
     await request<{ myRuns: FinishedRun[] }>(
-      'query ($days: Int!) { myRuns(days: $days) { id finishedAt minutes distanceMeters feeShareCents fuelCents orderNumbers } }',
+      'query ($days: Int!) { myRuns(days: $days) { id finishedAt minutes distanceMeters feeShareCents fuelCents orderNumbers estimatedMinutes deliveries { number rating minutes } } }',
       { days },
     )
   ).myRuns;
@@ -68,10 +70,11 @@ export interface Rates {
   courierPercent: number;
   fuelPriceCents: number;
   kmPerLiter: number;
+  deliveryMinutes: number;
 }
 
 export const fetchRates = async () =>
-  (await request<{ courierRates: Rates }>('{ courierRates { courierPercent fuelPriceCents kmPerLiter } }')).courierRates;
+  (await request<{ courierRates: Rates }>('{ courierRates { courierPercent fuelPriceCents kmPerLiter deliveryMinutes } }')).courierRates;
 
 export interface Referral {
   friendName: string;

@@ -23,6 +23,7 @@ export const settingsSchema = z.object({
   courierPercent: z.number().int().min(0).max(100).default(60),
   fuelPriceCents: z.number().int().min(0).max(10_000).default(620),
   kmPerLiter: z.number().int().min(1).max(200).default(40),
+  deliveryMinutes: z.number().int().min(10).max(240).default(45),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

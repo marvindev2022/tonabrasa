@@ -134,5 +134,12 @@ describe.skipIf(!url || !existsSync('dist/main.js'))('order from cart to deliver
     await expect(advance(staff, older.id, 'completed', { paymentMethod: 'cash', code: wrong })).rejects.toThrow('Wrong code|9');
     const done = await advance(staff, older.id, 'completed', { paymentMethod: 'cash', code: older.deliveryCode });
     expect(done.advanceOrder.find(({ id }) => id === older.id)).toMatchObject({ status: 'completed', codeConfirmed: true });
+    const { rateOrder } = await call<{ rateOrder: { id: string; rating: number | null }[] }>(
+      first,
+      'mutation ($id: ID!) { rateOrder(id: $id, stars: 5) { id rating } }',
+      { id: older.id },
+    );
+    expect(rateOrder.find(({ id }) => id === older.id)).toMatchObject({ rating: 5 });
+    await expect(call(second, 'mutation ($id: ID!) { rateOrder(id: $id, stars: 1) { id } }', { id: older.id })).rejects.toThrow('Order cannot be rated');
   });
 });

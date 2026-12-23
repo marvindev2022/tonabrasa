@@ -92,6 +92,9 @@ export class StoreSettingsType {
 
   @Field(() => Int)
   kmPerLiter!: number;
+
+  @Field(() => Int)
+  deliveryMinutes!: number;
 }
 
 @InputType()
@@ -140,6 +143,9 @@ export class StoreSettingsInput {
 
   @Field(() => Int, { nullable: true })
   kmPerLiter?: number;
+
+  @Field(() => Int, { nullable: true })
+  deliveryMinutes?: number;
 }
 
 @ObjectType('Expense')

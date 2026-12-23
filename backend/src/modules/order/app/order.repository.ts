@@ -11,6 +11,7 @@ export abstract class OrderRepository {
   abstract counterLoyalty(phone: string): Promise<Loyalty>;
   abstract listByUser(userId: string): Promise<Order[]>;
   abstract place(userId: string, order: PlaceOrder): Promise<Order>;
+  abstract rate(orderId: string, userId: string, stars: number): Promise<boolean>;
   abstract cancelPending(orderId: string, userId: string): Promise<boolean>;
   abstract listAll(): Promise<StoreOrder[]>;
   abstract find(orderId: string): Promise<StoreOrder | null>;

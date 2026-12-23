@@ -91,6 +91,7 @@ model StoreSettings {
   courierPercent     Int    @default(60) @map("courier_percent")
   fuelPriceCents     Int    @default(620) @map("fuel_price_cents")
   kmPerLiter         Int    @default(40) @map("km_per_liter")
+  deliveryMinutes    Int    @default(45) @map("delivery_minutes")
 
   @@map("store_settings")
 }
@@ -141,6 +142,7 @@ model Order {
   deliveryCode     String?              @map("delivery_code")
   codeAttempts     Int                  @default(0) @map("code_attempts")
   pickupCode       String?              @map("pickup_code")
+  rating           Int?
   codeConfirmed    Boolean              @default(false) @map("code_confirmed")
   observation      String?
   couponCode       String?              @map("coupon_code")

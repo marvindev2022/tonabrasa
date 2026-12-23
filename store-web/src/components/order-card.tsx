@@ -11,9 +11,10 @@ interface OrderCardProps {
   pending: boolean;
   onCancel: () => void;
   onOrderAgain: () => void;
+  onRate: (stars: number) => void;
 }
 
-export const OrderCard = ({ order, pending, onCancel, onOrderAgain }: OrderCardProps) => (
+export const OrderCard = ({ order, pending, onCancel, onOrderAgain, onRate }: OrderCardProps) => (
   <article className="address">
     <h3>
       Pedido {order.number}
@@ -50,6 +51,25 @@ export const OrderCard = ({ order, pending, onCancel, onOrderAgain }: OrderCardP
       <p className="delivery-code">
         Código de entrega <strong>{order.deliveryCode}</strong>
         <small>Informe só quando o pedido estiver com você.</small>
+      </p>
+    )}
+    {order.status === 'completed' && order.fulfillment === 'delivery' && (
+      <p className="line-row">
+        <span>{order.rating ? 'Sua nota da entrega' : 'Avalie a entrega'}</span>
+        <span>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              className="link"
+              aria-label={`${star} de 5`}
+              disabled={pending || order.rating !== null}
+              onClick={() => onRate(star)}
+            >
+              {star <= (order.rating ?? 0) ? '★' : '☆'}
+            </button>
+          ))}
+        </span>
       </p>
     )}
     {order.status === 'pending_payment' && (

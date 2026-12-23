@@ -4,7 +4,7 @@ import { Skeleton } from '../skeleton';
 import { useEffect, useState } from 'react';
 import { LoyaltyCard } from '../loyalty-card';
 import { OrderCard } from '../order-card';
-import { cancelOrder, fetchLoyalty, fetchOrders, Loyalty, Order, orderAgain } from '../../features/orders-api';
+import { cancelOrder, fetchLoyalty, fetchOrders, Loyalty, Order, orderAgain, rateOrder } from '../../features/orders-api';
 import { useAction } from '../../features/use-action';
 
 const REFRESH_MS = 5000;
@@ -36,6 +36,9 @@ export const OrdersSection = () => {
     void run(async () => setOrders(await cancelOrder(order.id)), 'Pedido cancelado.');
   };
 
+  const rate = (order: Order, stars: number) =>
+    void run(async () => setOrders(await rateOrder(order.id, stars)), 'Obrigado pela avaliação.');
+
   const repeat = (order: Order) =>
     void run(async () => {
       if ((await orderAgain(order)) === 0) throw new Error('Nenhum item desse pedido está disponível.');
@@ -61,6 +64,7 @@ export const OrdersSection = () => {
             pending={pending}
             onCancel={() => cancel(order)}
             onOrderAgain={() => repeat(order)}
+            onRate={(stars) => rate(order, stars)}
           />
         ))}
       </section>

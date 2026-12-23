@@ -30,6 +30,7 @@ export interface Order {
   createdAt: string;
   items: { productId: string; productName: string; quantity: number; unitPriceCents: number; notes: string | null; observation: string | null }[];
   observation: string | null;
+  rating: number | null;
 }
 
 export interface NewOrder {
@@ -45,7 +46,7 @@ export interface NewOrder {
 }
 
 const ORDER =
-  'pixCode deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
+  'rating pixCode deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
 
 export const fetchDeliveryQuote = async (addressId: string) =>
   (
@@ -95,3 +96,11 @@ export const orderAgain = async ({ items }: Order): Promise<number> => {
   }
   return added;
 };
+
+export const rateOrder = async (id: string, stars: number) =>
+  (
+    await request<{ rateOrder: Order[] }>(
+      `mutation ($id: ID!, $stars: Int!) { rateOrder(id: $id, stars: $stars) { ${ORDER} } }`,
+      { id, stars },
+    )
+  ).rateOrder;
