@@ -6,15 +6,18 @@ import { Env } from '../config/env.js';
 import { forgotPasswordSchema, resetPasswordSchema } from '../domain/auth.js';
 import { parse } from '../shared/parse.js';
 import { AuthRepository } from './auth.repository.js';
+import { LoginAttempts } from './login-attempts.js';
 import { Mailer } from './mailer.js';
 
 const RESET_MILLISECONDS = 30 * 60 * 1000;
+const MAX_REQUESTS = 3;
 
 const sha256 = (value: string): string => createHash('sha256').update(value).digest('base64url');
 
 @Injectable()
 export class PasswordResetService {
   private readonly logger = new Logger(PasswordResetService.name);
+  private readonly requests = new LoginAttempts();
 
   constructor(
     private readonly repository: AuthRepository,
@@ -24,6 +27,7 @@ export class PasswordResetService {
 
   async request(input: unknown): Promise<void> {
     const { storeId, email } = parse(forgotPasswordSchema, input);
+    this.requests.hit(`${storeId}:${email}`, MAX_REQUESTS);
     const user = await this.repository.findUserByEmail(storeId, email);
     if (!user || user.blockedAt) return;
     const token = randomBytes(32).toString('base64url');

@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { z } from 'zod';
+import { Prisma } from '../../../generated/prisma/client.js';
 import { businessDay } from '../../../shared/database/daily-stock.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { parse } from '../../../shared/validation/parse.js';
@@ -48,26 +49,32 @@ export class CashService {
   async close(countedCents: number, adminId: string | null): Promise<boolean> {
     const closedBy = required(adminId);
     const value = parse(amount, countedCents);
-    const current = await this.prisma.cashSession.findFirst({ where: { closedAt: null } });
-    if (!current) throw new BadRequestException('Cash is not open');
-    const expectedCents = current.openingCents + (await this.drawerCash(current.openedAt));
-    await this.prisma.cashSession.updateMany({
-      where: { id: current.id, closedAt: null },
-      data: { closedAt: new Date(), closedBy, countedCents: value, expectedCents },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('cash'))`;
+      const current = await tx.cashSession.findFirst({ where: { closedAt: null } });
+      if (!current) throw new BadRequestException('Cash is not open');
+      const expectedCents = current.openingCents + (await this.drawerCash(current.openedAt, tx));
+      await tx.cashSession.update({
+        where: { id: current.id },
+        data: { closedAt: new Date(), closedBy, countedCents: value, expectedCents },
+      });
     });
     return true;
   }
 
-  private async drawerCash(since: Date): Promise<number> {
-    const [counter, pickup] = await Promise.all([
-      this.receivedSince('counter', since),
-      this.receivedSince('online', since, 'pickup'),
-    ]);
+  private async drawerCash(since: Date, db: Prisma.TransactionClient = this.prisma): Promise<number> {
+    const counter = await this.receivedSince('counter', since, undefined, db);
+    const pickup = await this.receivedSince('online', since, 'pickup', db);
     return cashOf(counter) + cashOf(pickup);
   }
 
-  private async receivedSince(channel: 'counter' | 'online', since: Date, fulfillment?: 'pickup') {
-    const totals = await this.prisma.order.groupBy({
+  private async receivedSince(
+    channel: 'counter' | 'online',
+    since: Date,
+    fulfillment?: 'pickup',
+    db: Prisma.TransactionClient = this.prisma,
+  ) {
+    const totals = await db.order.groupBy({
       by: ['paymentMethod'],
       _sum: { totalCents: true },
       _count: true,

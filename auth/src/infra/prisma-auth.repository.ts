@@ -49,6 +49,10 @@ export class PrismaAuthRepository extends AuthRepository {
     return this.prisma.user.findMany({ where: { storeId, role: 'store_staff' }, orderBy: { name: 'asc' } });
   }
 
+  async discardResetsOf(userId: string): Promise<void> {
+    await this.prisma.passwordReset.deleteMany({ where: { userId } });
+  }
+
   async saveReset(reset: { tokenHash: string; userId: string; expiresAt: Date }): Promise<void> {
     await this.prisma.passwordReset.deleteMany({ where: { userId: reset.userId } });
     await this.prisma.passwordReset.create({ data: reset });

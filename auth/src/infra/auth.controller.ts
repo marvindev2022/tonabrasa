@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Ip, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { PasswordResetService } from '../app/password-reset.service.js';
 import { AuthService } from '../app/auth.service.js';
@@ -30,8 +30,8 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  login(@Body() body: unknown) {
-    return this.service.login(body);
+  login(@Body() body: unknown, @Ip() address: string) {
+    return this.service.login(body, address);
   }
 
   @Post('token')

@@ -11,6 +11,10 @@ import { contentsOf, costOf, effectivePrice } from '../../catalog/domain/product
 import { OrderRepository } from '../app/order.repository.js';
 import {
   findZone,
+  GUEST_CART_MS,
+  MAX_UNPAID_UNITS,
+  RESTOCKED_ON_CANCEL,
+  MAX_ORDERS_PER_HOUR,
   MAX_PENDING_ORDERS,
   NextStatus,
   Order,
@@ -59,6 +63,19 @@ interface ComboPart {
 
 const withCategory = { include: { category: true } } as const;
 const withItems = { items: true } as const;
+
+type DemandedItem = { productId: string; quantity: number; product: { comboItems: ComboPart[] } };
+
+const demandOf = (items: DemandedItem[]): Record<string, number> => {
+  const demand: Record<string, number> = {};
+  for (const { productId, quantity, product } of items) {
+    demand[productId] = (demand[productId] ?? 0) + quantity;
+    for (const part of product.comboItems) {
+      demand[part.productId] = (demand[part.productId] ?? 0) + part.quantity * quantity;
+    }
+  }
+  return demand;
+};
 
 @Injectable()
 export class PrismaOrderRepository extends OrderRepository {
@@ -143,6 +160,7 @@ export class PrismaOrderRepository extends OrderRepository {
     if (existing) return existing;
     await restockDaily(this.prisma);
     return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('cash'))`;
       const cash = await tx.cashSession.findFirst({ where: { closedAt: null } });
       if (!cash) throw new ConflictException('Cash is closed');
       const products = await tx.product.findMany({
@@ -215,8 +233,8 @@ export class PrismaOrderRepository extends OrderRepository {
     codeConfirmed: boolean,
   ): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
-      if (to === 'cancelled' && UNPAID_STATUSES.includes(order.status)) {
-        return this.release(tx, order.id, adminId);
+      if (to === 'cancelled' && RESTOCKED_ON_CANCEL.includes(order.status)) {
+        return this.release(tx, order.id, adminId, undefined, RESTOCKED_ON_CANCEL);
       }
       const { count } = await tx.order.updateMany({
         where: { id: order.id, status: order.status },
@@ -242,6 +260,9 @@ export class PrismaOrderRepository extends OrderRepository {
     for (const { id } of expired) {
       await this.prisma.$transaction((tx) => this.release(tx, id, null));
     }
+    await this.prisma.cart.deleteMany({
+      where: { userId: null, updatedAt: { lt: new Date(now.getTime() - GUEST_CART_MS) } },
+    });
   }
 
   private async discount(
@@ -279,6 +300,12 @@ export class PrismaOrderRepository extends OrderRepository {
 
     const pending = await tx.order.count({ where: { userId, status: { in: UNPAID_STATUSES } } });
     if (pending >= MAX_PENDING_ORDERS) throw new ConflictException('Too many pending orders');
+
+    const lastHour = new Date(Date.now() - 60 * 60 * 1000);
+    const recent = await tx.order.count({ where: { userId, channel: 'online', createdAt: { gte: lastHour } } });
+    if (recent >= MAX_ORDERS_PER_HOUR) throw new ConflictException('Too many recent orders');
+
+    await this.assertUnpaidUnits(tx, userId, cart.items, input.payOnReceipt);
 
     const reserved = await this.takeStock(tx, cart.items, userId);
     const items = cart.items.map(toOrderItem);
@@ -324,16 +351,10 @@ export class PrismaOrderRepository extends OrderRepository {
 
   private async takeStock(
     tx: Prisma.TransactionClient,
-    items: { productId: string; quantity: number; product: { comboItems: ComboPart[] } }[],
+    items: DemandedItem[],
     buyerId: string,
   ): Promise<Record<string, number>> {
-    const demand: Record<string, number> = {};
-    for (const { productId, quantity, product } of items) {
-      demand[productId] = (demand[productId] ?? 0) + quantity;
-      for (const part of product.comboItems) {
-        demand[part.productId] = (demand[part.productId] ?? 0) + part.quantity * quantity;
-      }
-    }
+    const demand = demandOf(items);
     for (const id of Object.keys(demand).sort()) {
       const { count } = await tx.product.updateMany({
         where: {
@@ -354,6 +375,30 @@ export class PrismaOrderRepository extends OrderRepository {
     return demand;
   }
 
+  private async assertUnpaidUnits(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    items: DemandedItem[],
+    payOnReceipt: boolean,
+  ): Promise<void> {
+    const open = await tx.order.findMany({ where: { userId, status: { in: UNPAID_STATUSES } }, select: { reserved: true } });
+    const demands = [demandOf(items), ...open.map(({ reserved }) => reserved as Record<string, number>)];
+    const limited = await tx.product.findMany({
+      where: {
+        id: { in: demands.flatMap((demand) => Object.keys(demand)) },
+        ...(payOnReceipt
+          ? { comboItems: { none: {} } }
+          : { OR: [{ stockQty: { not: null } }, { dailyLimit: { not: null } }] }),
+      },
+      select: { id: true },
+    });
+    const units = demands.reduce(
+      (total, demand) => total + limited.reduce((sum, { id }) => sum + (demand[id] ?? 0), 0),
+      0,
+    );
+    if (units > MAX_UNPAID_UNITS) throw new ConflictException('Too many units');
+  }
+
   private async quote(tx: Prisma.TransactionClient, userId: string, input: PlaceOrder) {
     const address = await tx.address.findFirst({ where: { id: input.addressId!, userId } });
     if (!address) throw new BadRequestException('Address not found');
@@ -371,9 +416,10 @@ export class PrismaOrderRepository extends OrderRepository {
     orderId: string,
     changedBy: string | null,
     userId?: string,
+    statuses: string[] = UNPAID_STATUSES,
   ): Promise<boolean> {
     const { count } = await tx.order.updateMany({
-      where: { id: orderId, userId, status: { in: UNPAID_STATUSES } },
+      where: { id: orderId, userId, status: { in: statuses } },
       data: { status: 'cancelled' },
     });
     if (count === 0) return false;

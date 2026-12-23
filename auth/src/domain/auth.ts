@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
+const storeId = z.uuid().transform((value) => value.toLowerCase());
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const pkceValue = z.string().regex(/^[A-Za-z0-9._~-]{43,128}$/);
 
 const authorization = {
-  storeId: z.uuid(),
+  storeId,
   email,
   redirectUri: z.url(),
   codeChallenge: pkceValue,
@@ -18,7 +19,7 @@ const phone = z
 const newPassword = z.string().min(8).max(128);
 const currentPassword = z.string().min(1).max(128);
 
-export const forgotPasswordSchema = z.object({ storeId: z.uuid(), email });
+export const forgotPasswordSchema = z.object({ storeId, email });
 
 export const resetPasswordSchema = z.object({ token: z.string().min(1).max(100), password: newPassword });
 

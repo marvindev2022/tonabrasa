@@ -70,6 +70,10 @@ class InMemoryAuthRepository extends AuthRepository {
     }
   }
 
+  async discardResetsOf(userId: string) {
+    for (const [hash, reset] of this.resets) if (reset === userId) this.resets.delete(hash);
+  }
+
   async saveCode(code: NewAuthCode) {
     this.codes.set(code.codeHash, code);
   }

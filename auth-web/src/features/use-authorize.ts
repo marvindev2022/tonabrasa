@@ -1,11 +1,12 @@
 import { FormEvent, useState } from 'react';
+import { postToAuth } from './auth-api';
 import { Authorization, callbackUrl } from './authorization';
 
 const messages: Record<number, string> = {
   400: 'Confira os dados informados.',
   401: 'E-mail ou senha incorretos.',
   409: 'Já existe uma conta com este e-mail.',
-  429: 'Muitas tentativas. Aguarde um minuto.',
+  429: 'Muitas tentativas. Aguarde alguns minutos.',
 };
 
 const fallbackMessage = 'Não foi possível continuar. Tente novamente.';
@@ -20,11 +21,7 @@ export const useAuthorize = (path: '/login' | '/register', authorization: Author
     setError(null);
     const { storeId, redirectUri, codeChallenge } = authorization;
     const fields = Object.fromEntries(new FormData(event.currentTarget));
-    const response = await fetch(path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...fields, storeId, redirectUri, codeChallenge }),
-    }).catch(() => null);
+    const response = await postToAuth(path, { ...fields, storeId, redirectUri, codeChallenge });
     if (!response?.ok) {
       setError(messages[response?.status ?? 0] ?? fallbackMessage);
       setPending(false);

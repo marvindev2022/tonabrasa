@@ -1,2 +1,10 @@
-.env
+.env*
+!.env.example
+!.env.development
 backups
+*.pem
+*.key
+*.dump
+.netlify
+*.sql.gz
+*.log

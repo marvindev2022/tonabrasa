@@ -2,10 +2,17 @@ import { z } from 'zod';
 
 export const PAYMENT_WINDOW_MS = 30 * 60 * 1000;
 export const MAX_PENDING_ORDERS = 3;
+export const MAX_UNPAID_UNITS = 50;
+export const GUEST_CART_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const orderIdSchema = z.uuid();
 
 export const paymentMethodSchema = z.enum(['cash', 'pix', 'debit', 'credit']);
+
+export const MAX_ORDERS_PER_HOUR = 10;
+
+const NAME = /^(?:[\p{L}\p{M}\p{N}' ’-]|\.(?= |$))*$/u;
+const customerName = z.string().trim().max(80).regex(NAME, 'Invalid name');
 
 export const phoneSchema = z
   .string()
@@ -15,7 +22,7 @@ export const phoneSchema = z
 export const saleSchema = z.object({
   idempotencyKey: z.uuid(),
   paymentMethod: paymentMethodSchema,
-  customerName: z.string().trim().max(80).default(''),
+  customerName: customerName.default(''),
   customerPhone: phoneSchema.nullish(),
   expectedTotalCents: z.number().int().min(0),
   items: z
@@ -40,6 +47,7 @@ export type NextStatus = z.infer<typeof orderStatusSchema>;
 export const FINISHED_STATUSES = ['completed', 'cancelled'];
 
 export const UNPAID_STATUSES = ['pending_payment', 'received'];
+export const RESTOCKED_ON_CANCEL = [...UNPAID_STATUSES, 'paid'];
 
 export const nextStatuses = (status: string, fulfillment: string): NextStatus[] => {
   if (status === 'pending_payment') return ['paid', 'cancelled'];
@@ -55,13 +63,23 @@ const QUEUED_STATUSES = ['received', 'paid', 'preparing'];
 
 export const isRelease = (status: string): boolean => RELEASE_STATUSES.includes(status);
 
+const productsOf = ({ items, reserved }: StoreOrder): string[] => [
+  ...items.map((item) => item.productId),
+  ...Object.keys((reserved ?? {}) as Record<string, number>),
+];
+
 export const jumpedOrder = (order: StoreOrder, orders: StoreOrder[]) => {
-  const wanted = new Set(order.items.map((item) => item.productId));
+  const wanted = new Set(productsOf(order));
   const ahead = orders
     .filter((other) => other.channel === 'online' && QUEUED_STATUSES.includes(other.status) && other.number < order.number)
     .sort((first, second) => first.number - second.number);
   for (const other of ahead) {
-    const shared = other.items.find((item) => wanted.has(item.productId));
+    if (!productsOf(other).some((id) => wanted.has(id))) continue;
+    const theirs = new Set(productsOf(other));
+    const shared =
+      other.items.find((item) => wanted.has(item.productId)) ??
+      order.items.find((item) => theirs.has(item.productId)) ??
+      other.items[0];
     if (shared) return { number: other.number, productName: shared.productName };
   }
   return null;
@@ -77,7 +95,7 @@ export const placeOrderSchema = z
     payOnReceipt: z.boolean().default(false),
     observation: z.string().trim().max(200).nullish(),
     couponCode: z.string().max(40).nullish(),
-    customerName: z.string().trim().min(2).max(80),
+    customerName: customerName.refine((value) => value.length >= 2),
     customerPhone: z
       .string()
       .transform((value) => value.replace(/\D/g, ''))
@@ -128,6 +146,7 @@ export const findZone = <T extends { neighborhood: string }>(
 ): T | undefined => zones.find((zone) => normalize(zone.neighborhood) === normalize(district));
 
 export interface StoreOrder extends Order {
+  reserved?: unknown;
   userId: string;
   channel: string;
   paymentMethod: string | null;

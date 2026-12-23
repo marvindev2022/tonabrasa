@@ -27,7 +27,7 @@ const ADDRESS = 'id label zipCode street number complement district city state i
 const messages: Record<number, string> = {
   400: 'Confira os dados informados.',
   403: 'Senha atual incorreta.',
-  429: 'Muitas tentativas. Aguarde um minuto.',
+  429: 'Muitas tentativas. Aguarde alguns minutos.',
 };
 
 const account = async (path: string, method = 'GET', body?: object): Promise<Response> => {

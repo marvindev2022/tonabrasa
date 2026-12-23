@@ -28,6 +28,7 @@ export class CartService {
       notes: sides && (await this.chosenSides(productId, sides)),
       observation: observation == null ? undefined : observation || null,
     };
+    if (!cartId && quantity === 0) throw new BadRequestException('Nothing to remove');
     const id = cartId ?? (await this.openCart(viewerId));
     if (quantity > 0) await this.carts.saveItem(id, productId, quantity, changes);
     else await this.carts.removeItem(id, productId);

@@ -13,6 +13,9 @@ import { CouponModule } from './modules/coupon/coupon.module.js';
 import { CashModule } from './modules/cash/cash.module.js';
 import { HealthResolver } from './modules/health/health.resolver.js';
 import { DatabaseModule } from './shared/database/database.module.js';
+import { MAX_TOKENS, socketServer, subscriptionsOnly } from './shared/graphql/limits.js';
+import { maskInternalError } from './shared/graphql/mask-error.js';
+import { noAliases } from './shared/graphql/no-aliases.js';
 
 @Module({
   imports: [
@@ -24,7 +27,10 @@ import { DatabaseModule } from './shared/database/database.module.js';
         const isDevelopment = config.get('NODE_ENV', { infer: true }) === 'development';
         return {
           autoSchemaFile: true,
-          subscriptions: { 'graphql-ws': true },
+          parseOptions: { maxTokens: MAX_TOKENS },
+          validationRules: [noAliases],
+          formatError: isDevelopment ? undefined : maskInternalError,
+          subscriptions: { 'graphql-ws': { server: socketServer(config.get('TRUST_PROXY_HOPS', { infer: true })), onSubscribe: subscriptionsOnly } },
           playground: false,
           graphiql: isDevelopment,
           introspection: isDevelopment,

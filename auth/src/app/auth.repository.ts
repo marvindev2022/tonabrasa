@@ -8,6 +8,7 @@ export abstract class AuthRepository {
   abstract updatePassword(id: string, passwordHash: string): Promise<void>;
   abstract deleteUser(id: string): Promise<void>;
   abstract revokeSessionsOf(userId: string): Promise<void>;
+  abstract discardResetsOf(userId: string): Promise<void>;
   abstract listStaff(storeId: string): Promise<User[]>;
   abstract saveReset(reset: { tokenHash: string; userId: string; expiresAt: Date }): Promise<void>;
   abstract consumeReset(tokenHash: string): Promise<{ userId: string } | null>;

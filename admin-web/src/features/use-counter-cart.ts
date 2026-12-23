@@ -49,9 +49,12 @@ export const useCounterCart = (products: Product[], phone: string) => {
         });
       } catch (error) {
         const unavailable = /Unavailable: (.*)/.exec((error as Error).message);
-        const reason = (error as Error).message.includes('Cash is closed')
+        const { message } = error as Error;
+        const reason = message.includes('Cash is closed')
           ? 'O caixa está fechado. Abra o caixa para vender.'
-          : 'Não foi possível registrar a venda.';
+          : message.includes('customerName')
+            ? 'No nome, use só letras, números, espaço, hífen e apóstrofo.'
+            : 'Não foi possível registrar a venda.';
         throw new Error(unavailable ? `Sem estoque: ${unavailable[1]}.` : reason, { cause: error });
       }
       idempotencyKey.current = crypto.randomUUID();

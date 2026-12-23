@@ -10,6 +10,12 @@ const schema = z.object({
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().default('mailto:nao-responda@localhost.localdomain'),
   AUTH_PUBLIC_KEY: z.base64().transform((value) => Buffer.from(value, 'base64').toString('utf8')),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(2000),
+  PUBLIC_URL: z.preprocess(
+    (value) => (typeof value === 'string' && value.replace(/\/+$/, '')) || undefined,
+    z.url().optional(),
+  ),
   CORS_ORIGINS: z
     .string()
     .min(1)
@@ -18,4 +24,13 @@ const schema = z.object({
 
 export type Env = z.infer<typeof schema>;
 
-export const validateEnv = (raw: Record<string, unknown>): Env => schema.parse(raw);
+const REQUIRED_IN_PRODUCTION = ['REDIS_URL', 'TRUST_PROXY_HOPS', 'PUBLIC_URL'];
+
+export const validateEnv = (raw: Record<string, unknown>): Env => {
+  const env = schema.parse(raw);
+  const missing = REQUIRED_IN_PRODUCTION.filter((name) => !raw[name]);
+  if (env.NODE_ENV === 'production' && missing.length > 0) {
+    throw new Error(`Missing in production: ${missing.join(', ')}`);
+  }
+  return env;
+};
