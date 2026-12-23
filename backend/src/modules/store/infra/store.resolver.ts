@@ -22,6 +22,9 @@ export class StoreInfoType {
   pixEnabled!: boolean;
 
   @Field()
+  cardEnabled!: boolean;
+
+  @Field()
   paused!: boolean;
 
   @Field(() => [DayHoursType], { nullable: 'itemsAndList' })
