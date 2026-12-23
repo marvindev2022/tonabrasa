@@ -43,6 +43,11 @@ export const OrderTile = ({ order, pending, onOpen, onAdvance }: OrderTileProps)
           {actionLabels[next]}
         </button>
       )}
+      {order.nextStatuses.includes('cancelled') && (
+        <button type="button" className="link" disabled={pending} onClick={() => onAdvance('cancelled')}>
+          {actionLabels.cancelled}
+        </button>
+      )}
     </article>
   );
 };
