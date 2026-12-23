@@ -83,6 +83,15 @@ export class StoreSettingsType {
 
   @Field(() => Int)
   deliveryPerKmCents!: number;
+
+  @Field(() => Int)
+  courierPercent!: number;
+
+  @Field(() => Int)
+  fuelPriceCents!: number;
+
+  @Field(() => Int)
+  kmPerLiter!: number;
 }
 
 @InputType()
@@ -122,6 +131,15 @@ export class StoreSettingsInput {
 
   @Field(() => Int, { nullable: true })
   deliveryPerKmCents?: number;
+
+  @Field(() => Int, { nullable: true })
+  courierPercent?: number;
+
+  @Field(() => Int, { nullable: true })
+  fuelPriceCents?: number;
+
+  @Field(() => Int, { nullable: true })
+  kmPerLiter?: number;
 }
 
 @ObjectType('Expense')

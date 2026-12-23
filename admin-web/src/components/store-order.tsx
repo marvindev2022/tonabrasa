@@ -112,6 +112,11 @@ export const StoreOrderCard = ({ order, pending, canSkipCode, onAdvance }: Store
         />
       </label>
     )}
+    {order.pickupCode && ['ready', 'out_for_delivery'].includes(order.status) && (
+      <p>
+        Código de retirada do motoboy: <strong>{order.pickupCode}</strong>
+      </p>
+    )}
     {order.needsCode && order.status === 'completed' && (
       <p className={order.codeConfirmed ? 'success' : 'error'}>
         {order.codeConfirmed ? 'Entrega confirmada com o código do cliente.' : 'Concluído sem o código do cliente.'}

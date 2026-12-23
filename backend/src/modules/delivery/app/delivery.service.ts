@@ -4,10 +4,13 @@ import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { parse } from '../../../shared/validation/parse.js';
 import { OrderService } from '../../order/app/order.service.js';
 import { orderIdSchema } from '../../order/domain/order.js';
+import { periodSchema } from '../../order/domain/report.js';
 import { Point, RouteMap } from '../../order/infra/route-map.js';
 import { StoreService } from '../../store/app/store.service.js';
+import { feeShare, fuelCost } from '../domain/earnings.js';
 
 const MAX_STOPS = 8;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const orderIdsSchema = z.array(z.uuid()).min(1).max(MAX_STOPS);
 
 @Injectable()
@@ -19,11 +22,17 @@ export class DeliveryService {
     private readonly routes: RouteMap,
   ) {}
 
-  waiting() {
-    return this.prisma.order.findMany({
+  async waiting() {
+    const orders = await this.prisma.order.findMany({
       where: { status: 'ready', fulfillment: 'delivery', runId: null },
       orderBy: { createdAt: 'asc' },
     });
+    const settings = await this.store.settings();
+    return orders.map((order) => ({
+      ...order,
+      earningCents: feeShare(settings, order.deliveryFeeCents),
+      fuelCents: fuelCost(settings, (order.distanceMeters ?? 0) * 2),
+    }));
   }
 
   async activeRun(courierId: string) {
@@ -32,12 +41,50 @@ export class DeliveryService {
       include: { orders: { orderBy: { runPosition: 'asc' } } },
     });
     if (!run) return null;
+    const settings = await this.store.settings();
+    const earned = (statuses: string[]) =>
+      run.orders
+        .filter(({ status }) => statuses.includes(status))
+        .reduce((sum, order) => sum + feeShare(settings, order.deliveryFeeCents), 0);
+    const fuelCents = fuelCost(settings, run.distanceMeters);
     if (!run.orders.some(({ status }) => status === 'out_for_delivery')) {
-      await this.prisma.deliveryRun.update({ where: { id: run.id }, data: { finishedAt: new Date() } });
+      await this.prisma.deliveryRun.update({
+        where: { id: run.id },
+        data: { finishedAt: new Date(), feeShareCents: earned(['completed']), fuelCents },
+      });
       return null;
     }
-    const { location } = await this.store.settings();
-    return { ...run, origin: location, path: (run.path ?? []) as Point[] };
+    return {
+      ...run,
+      origin: settings.location,
+      path: (run.path ?? []) as Point[],
+      feeShareCents: earned(['completed', 'out_for_delivery']),
+      fuelCents,
+      orders: run.orders.map((order) => ({
+        ...order,
+        earningCents: feeShare(settings, order.deliveryFeeCents),
+        fuelCents: fuelCost(settings, (order.distanceMeters ?? 0) * 2),
+      })),
+    };
+  }
+
+  rates() {
+    return this.store.settings();
+  }
+
+  async history(courierId: string | undefined, days: number) {
+    const since = new Date(Date.now() - parse(periodSchema, days) * DAY_MS);
+    const runs = await this.prisma.deliveryRun.findMany({
+      where: { courierId, finishedAt: { gte: since } },
+      include: { orders: { where: { status: 'completed' }, select: { number: true } } },
+      orderBy: { finishedAt: 'desc' },
+    });
+    return runs.map(({ orders, startedAt, finishedAt, ...run }) => ({
+      ...run,
+      finishedAt: finishedAt!,
+      minutes: Math.round((finishedAt!.getTime() - startedAt.getTime()) / 60_000),
+      orderNumbers: orders.map(({ number }) => number),
+    }));
   }
 
   async start(courierId: string, input: unknown) {
@@ -57,7 +104,12 @@ export class DeliveryService {
 
     await this.prisma.$transaction(async (tx) => {
       const run = await tx.deliveryRun.create({
-        data: { courierId, distanceMeters: trip?.distanceMeters, path: trip?.path },
+        data: {
+          courierId,
+          distanceMeters: trip?.distanceMeters,
+          durationSeconds: trip?.durationSeconds,
+          path: trip?.path,
+        },
       });
       for (const [position, order] of sorted.entries()) {
         const { count } = await tx.order.updateMany({

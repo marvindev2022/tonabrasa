@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { formatMoney } from '../../../store-web/src/features/money';
 import { useAction } from '../../../store-web/src/features/use-action';
 import { startRun, Stop } from '../features/delivery-api';
 import { deliveryError } from '../features/delivery-error';
+import { trip } from '../features/format';
 
 export const WaitingList = ({ stops, onStart }: { stops: Stop[]; onStart: () => Promise<void> }) => {
   const [chosen, setChosen] = useState<string[]>([]);
@@ -25,19 +27,25 @@ export const WaitingList = ({ stops, onStart }: { stops: Stop[]; onStart: () => 
   return (
     <>
       <p className="muted">Marque os pedidos que vão nesta saída. A ordem das paradas é calculada para você.</p>
-      {stops.map(({ id, number, customerName, address }) => (
+      {stops.map(({ id, number, customerName, address, earningCents, fuelCents, distanceMeters, durationSeconds, pickupCode }) => (
         <label className="panel stop-choice" key={id}>
           <input type="checkbox" checked={selected.includes(id)} onChange={() => toggle(id)} />
           <span>
+            <strong className="amount">{formatMoney(earningCents + fuelCents)}</strong>
+            <span className="muted">
+              {formatMoney(earningCents)} da taxa + {formatMoney(fuelCents)} de combustível
+            </span>
+            <span>{trip(distanceMeters, durationSeconds)}</span>
             <strong>
               #{number} · {customerName}
             </strong>
             <span className="muted">{address}</span>
+            {pickupCode && <span>Código de retirada: <strong>{pickupCode}</strong></span>}
           </span>
         </label>
       ))}
       <button type="button" className="button" disabled={pending || !selected.length} onClick={start}>
-        Sair para entrega ({selected.length})
+        Aceitar e sair ({selected.length})
       </button>
     </>
   );

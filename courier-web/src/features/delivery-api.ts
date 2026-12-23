@@ -12,21 +12,29 @@ export interface Stop {
   longitude: number | null;
   totalCents: number;
   payOnReceipt: boolean;
+  pickupCode: string | null;
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+  earningCents: number;
+  fuelCents: number;
 }
 
 export interface Run {
   id: string;
   distanceMeters: number | null;
+  durationSeconds: number | null;
+  feeShareCents: number;
+  fuelCents: number;
   origin: string;
   path: [number, number][];
   orders: Stop[];
 }
 
-const STOP = 'id number status customerName customerPhone address observation latitude longitude totalCents payOnReceipt';
+const STOP = 'id number status customerName customerPhone address observation latitude longitude totalCents payOnReceipt pickupCode distanceMeters durationSeconds earningCents fuelCents';
 
 export const fetchDeliveries = () =>
   request<{ waitingDeliveries: Stop[]; deliveryRun: Run | null }>(
-    `{ waitingDeliveries { ${STOP} } deliveryRun { id distanceMeters origin path orders { ${STOP} } } }`,
+    `{ waitingDeliveries { ${STOP} } deliveryRun { id distanceMeters durationSeconds feeShareCents fuelCents origin path orders { ${STOP} } } }`,
   );
 
 export const startRun = (orderIds: string[]) =>
@@ -37,3 +45,30 @@ export const deliverOrder = (id: string, code: string, paymentMethod: string | n
     'mutation ($id: ID!, $code: String!, $paymentMethod: String) { deliverOrder(id: $id, code: $code, paymentMethod: $paymentMethod) }',
     { id, code, paymentMethod },
   );
+
+export interface FinishedRun {
+  id: string;
+  finishedAt: string;
+  minutes: number;
+  distanceMeters: number | null;
+  feeShareCents: number;
+  fuelCents: number;
+  orderNumbers: number[];
+}
+
+export const fetchRuns = async (days: number) =>
+  (
+    await request<{ myRuns: FinishedRun[] }>(
+      'query ($days: Int!) { myRuns(days: $days) { id finishedAt minutes distanceMeters feeShareCents fuelCents orderNumbers } }',
+      { days },
+    )
+  ).myRuns;
+
+export interface Rates {
+  courierPercent: number;
+  fuelPriceCents: number;
+  kmPerLiter: number;
+}
+
+export const fetchRates = async () =>
+  (await request<{ courierRates: Rates }>('{ courierRates { courierPercent fuelPriceCents kmPerLiter } }')).courierRates;

@@ -36,6 +36,9 @@ export const SettingsForm = ({ settings, pending, onSave }: SettingsFormProps) =
       location: text('location'),
       deliveryBaseCents: toCents(text('deliveryBase') || '0'),
       deliveryPerKmCents: toCents(text('deliveryPerKm') || '0'),
+      courierPercent: Number(text('courierPercent')),
+      fuelPriceCents: toCents(text('fuelPrice') || '0'),
+      kmPerLiter: Number(text('kmPerLiter')),
     });
   };
 
@@ -62,6 +65,10 @@ export const SettingsForm = ({ settings, pending, onSave }: SettingsFormProps) =
       <Field label="Local da loja (latitude, longitude)" name="location" defaultValue={settings.location} pattern="-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?" />
       <Field label="Taxa mínima (R$)" name="deliveryBase" inputMode="decimal" pattern="\d{1,4}([.,]\d{1,2})?" defaultValue={amount(settings.deliveryBaseCents)} />
       <Field label="Valor por km (R$)" name="deliveryPerKm" inputMode="decimal" pattern="\d{1,4}([.,]\d{1,2})?" defaultValue={amount(settings.deliveryPerKmCents)} />
+      <h2>Entregador</h2>
+      <Field label="Parte da taxa que fica com o entregador (%)" name="courierPercent" type="number" min={0} max={100} required defaultValue={settings.courierPercent} />
+      <Field label="Preço do litro de combustível (R$)" name="fuelPrice" inputMode="decimal" pattern="\d{1,2}([.,]\d{1,2})?" defaultValue={amount(settings.fuelPriceCents)} />
+      <Field label="Consumo da moto (km por litro)" name="kmPerLiter" type="number" min={1} max={200} required defaultValue={settings.kmPerLiter} />
       <h2>Pix</h2>
       <Field label="Chave Pix (telefone com +55)" name="pixKey" defaultValue={settings.pixKey} maxLength={77} />
       <Field label="Nome do recebedor" name="pixName" defaultValue={settings.pixName} maxLength={25} />
