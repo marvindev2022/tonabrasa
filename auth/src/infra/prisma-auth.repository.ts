@@ -33,6 +33,10 @@ export class PrismaAuthRepository extends AuthRepository {
     await this.prisma.user.update({ where: { id }, data: { passwordHash } });
   }
 
+  async updateRole(id: string, role: string): Promise<void> {
+    await this.prisma.user.update({ where: { id }, data: { role } });
+  }
+
   async deleteUser(id: string): Promise<void> {
     await this.prisma.user.delete({ where: { id } });
   }

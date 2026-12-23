@@ -18,14 +18,15 @@ export class StaffService {
   async create(adminId: string, input: unknown) {
     const storeId = await this.storeOf(adminId);
     const { name, email, password, role } = parse(staffSchema, input);
-    const user = await this.repository.createUser({
-      storeId,
-      name,
-      email,
-      phone: '',
-      role,
-      passwordHash: await hash(password),
-    });
+    const user =
+      (await this.repository.createUser({
+        storeId,
+        name,
+        email,
+        phone: '',
+        role,
+        passwordHash: await hash(password),
+      })) ?? (await this.promote(storeId, email, role));
     if (!user) throw new ConflictException('Email already registered');
     return publicView(user);
   }
@@ -34,7 +35,16 @@ export class StaffService {
     const storeId = await this.storeOf(adminId);
     const staff = (await this.repository.listStaff(storeId)).find((user) => user.id === id);
     if (!staff) throw new NotFoundException('Staff not found');
-    await this.repository.deleteUser(staff.id);
+    if (!staff.phone) return this.repository.deleteUser(staff.id);
+    await this.repository.updateRole(staff.id, 'customer');
+    await this.repository.revokeSessionsOf(staff.id);
+  }
+
+  private async promote(storeId: string, email: string, role: string): Promise<User | null> {
+    const customer = await this.repository.findUserByEmail(storeId, email);
+    if (customer?.role !== 'customer' || customer.blockedAt) return null;
+    await this.repository.updateRole(customer.id, role);
+    return { ...customer, role };
   }
 
   private async storeOf(adminId: string): Promise<string> {

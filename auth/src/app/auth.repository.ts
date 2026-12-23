@@ -6,6 +6,7 @@ export abstract class AuthRepository {
   abstract findUserById(id: string): Promise<User | null>;
   abstract updateProfile(id: string, profile: { name: string; phone: string }): Promise<User>;
   abstract updatePassword(id: string, passwordHash: string): Promise<void>;
+  abstract updateRole(id: string, role: string): Promise<void>;
   abstract deleteUser(id: string): Promise<void>;
   abstract revokeSessionsOf(userId: string): Promise<void>;
   abstract discardResetsOf(userId: string): Promise<void>;
