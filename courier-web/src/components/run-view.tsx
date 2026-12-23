@@ -1,12 +1,10 @@
 import { formatMoney } from '../../../store-web/src/features/money';
 import { Run } from '../features/delivery-api';
 import { trip } from '../features/format';
-import { RunMap } from './run-map';
 import { StopCard } from './stop-card';
 
 export const RunView = ({ run, onChange }: { run: Run; onChange: () => Promise<void> }) => (
   <>
-    <RunMap run={run} />
     <section className="panel">
       <strong className="amount">{formatMoney(run.feeShareCents + run.fuelCents)}</strong>
       <span className="muted">

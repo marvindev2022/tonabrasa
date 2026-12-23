@@ -26,9 +26,17 @@ export class DeliveryService {
     private readonly routes: RouteMap,
   ) {}
 
-  async waiting() {
+  waiting() {
+    return this.unclaimed('ready');
+  }
+
+  cooking() {
+    return this.unclaimed('preparing');
+  }
+
+  private async unclaimed(status: string) {
     const orders = await this.prisma.order.findMany({
-      where: { status: 'ready', fulfillment: 'delivery', runId: null },
+      where: { status, fulfillment: 'delivery', runId: null },
       orderBy: { createdAt: 'asc' },
     });
     const settings = await this.store.settings();

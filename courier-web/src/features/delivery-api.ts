@@ -32,9 +32,15 @@ export interface Run {
 
 const STOP = 'id number status customerName customerPhone address observation latitude longitude totalCents payOnReceipt pickupCode distanceMeters durationSeconds earningCents fuelCents';
 
+export interface Deliveries {
+  waitingDeliveries: Stop[];
+  cookingDeliveries: Stop[];
+  deliveryRun: Run | null;
+}
+
 export const fetchDeliveries = () =>
-  request<{ waitingDeliveries: Stop[]; deliveryRun: Run | null }>(
-    `{ waitingDeliveries { ${STOP} } deliveryRun { id distanceMeters durationSeconds feeShareCents fuelCents origin path orders { ${STOP} } } }`,
+  request<Deliveries>(
+    `{ waitingDeliveries { ${STOP} } cookingDeliveries { ${STOP} } deliveryRun { id distanceMeters durationSeconds feeShareCents fuelCents origin path orders { ${STOP} } } }`,
   );
 
 export const startRun = (orderIds: string[]) =>
@@ -71,10 +77,11 @@ export interface Rates {
   fuelPriceCents: number;
   kmPerLiter: number;
   deliveryMinutes: number;
+  location: string;
 }
 
 export const fetchRates = async () =>
-  (await request<{ courierRates: Rates }>('{ courierRates { courierPercent fuelPriceCents kmPerLiter deliveryMinutes } }')).courierRates;
+  (await request<{ courierRates: Rates }>('{ courierRates { courierPercent fuelPriceCents kmPerLiter deliveryMinutes location } }')).courierRates;
 
 export interface Referral {
   friendName: string;

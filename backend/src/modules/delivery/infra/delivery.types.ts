@@ -136,6 +136,9 @@ export class CourierRatesType {
 
   @Field(() => Int)
   deliveryMinutes!: number;
+
+  @Field()
+  location!: string;
 }
 
 @ObjectType('CourierReferral')
