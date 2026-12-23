@@ -1,0 +1,10 @@
+.roast { position: relative; width: min(220px, 56vw); }
+.roast .roast-mascot { display: block; width: 100%; }
+.roast .roast-arm { position: absolute; top: 0; left: 0; transform-origin: 76% 57%; animation: turn-wrist 1.6s ease-in-out infinite; }
+.grill { display: flex; flex-direction: column; gap: 6px; margin: 4px 10% 0; padding: 8px 10px 14px; border: 3px solid #6d6a63; border-radius: 8px 8px 22px 22px; background: repeating-linear-gradient(90deg, transparent 0 16px, #4a4742 16px 19px), radial-gradient(ellipse at 50% 100%, var(--danger), transparent 70%); animation: embers 1.2s ease-in-out infinite alternate; }
+.roast .grill-skewer { display: block; width: 100%; animation: turn-skewer 1.6s ease-in-out infinite; }
+.roast .grill-skewer + .grill-skewer { animation-delay: -0.8s; }
+@keyframes turn-wrist { 50% { transform: rotate(7deg); } }
+@keyframes turn-skewer { 40%, 60% { transform: scaleY(-1); } }
+@keyframes embers { to { filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { .grill, .roast .roast-arm, .roast .grill-skewer { animation: none; } }
