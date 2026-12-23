@@ -18,8 +18,9 @@ describe('findZone', () => {
 describe('nextStatuses', () => {
   it('only moves forward, and picks the step that matches the fulfillment', () => {
     expect(nextStatuses('preparing', 'delivery')).toEqual(['ready', 'cancelled']);
-    expect(nextStatuses('ready', 'delivery')).toEqual(['out_for_delivery']);
-    expect(nextStatuses('ready', 'pickup')).toEqual(['completed']);
+    expect(nextStatuses('ready', 'delivery')).toEqual(['out_for_delivery', 'cancelled']);
+    expect(nextStatuses('out_for_delivery', 'delivery')).toEqual(['completed', 'cancelled']);
+    expect(nextStatuses('ready', 'pickup')).toEqual(['completed', 'cancelled']);
     expect(nextStatuses('preparing', 'pickup')).toEqual(['ready', 'cancelled']);
     expect(nextStatuses('completed', 'pickup')).toEqual([]);
     expect(nextStatuses('cancelled', 'pickup')).toEqual([]);

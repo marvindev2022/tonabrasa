@@ -11,7 +11,7 @@ export const actionLabels: Record<string, string> = {
   ready: 'Marcar pronto',
   out_for_delivery: 'Saiu para entrega',
   completed: 'Concluir',
-  cancelled: 'Cancelar',
+  cancelled: 'Recusar pedido',
 };
 
 const time = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });

@@ -21,7 +21,7 @@ export const OrdersPage = ({ orders, onChange, canSkipCode }: OrdersPageProps) =
   const open = orders?.find((order) => order.id === openId);
 
   const advance = (order: StoreOrder, status: string, completion: Completion) => {
-    if (status === 'cancelled' && !window.confirm(`Cancelar o pedido ${order.number}?`)) return;
+    if (status === 'cancelled' && !window.confirm(`Recusar o pedido ${order.number}?`)) return;
     if (completion.withoutCode && !window.confirm(`Concluir o pedido ${order.number} sem o código do cliente?`)) return;
     void run(async () => {
       try {

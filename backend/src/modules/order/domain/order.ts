@@ -54,8 +54,8 @@ export const nextStatuses = (status: string, fulfillment: string): NextStatus[] 
   if (status === 'received') return ['preparing', 'cancelled'];
   if (status === 'paid') return ['preparing', 'cancelled'];
   if (status === 'preparing') return ['ready', 'cancelled'];
-  if (status === 'ready') return [fulfillment === 'delivery' ? 'out_for_delivery' : 'completed'];
-  return status === 'out_for_delivery' ? ['completed'] : [];
+  if (status === 'ready') return [fulfillment === 'delivery' ? 'out_for_delivery' : 'completed', 'cancelled'];
+  return status === 'out_for_delivery' ? ['completed', 'cancelled'] : [];
 };
 
 const RELEASE_STATUSES = ['ready', 'out_for_delivery'];
