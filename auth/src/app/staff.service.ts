@@ -4,7 +4,7 @@ import { staffSchema, User } from '../domain/auth.js';
 import { parse } from '../shared/parse.js';
 import { AuthRepository } from './auth.repository.js';
 
-const publicView = ({ id, name, email }: User) => ({ id, name, email });
+const publicView = ({ id, name, email, role }: User) => ({ id, name, email, role });
 
 @Injectable()
 export class StaffService {
@@ -17,13 +17,13 @@ export class StaffService {
 
   async create(adminId: string, input: unknown) {
     const storeId = await this.storeOf(adminId);
-    const { name, email, password } = parse(staffSchema, input);
+    const { name, email, password, role } = parse(staffSchema, input);
     const user = await this.repository.createUser({
       storeId,
       name,
       email,
       phone: '',
-      role: 'store_staff',
+      role,
       passwordHash: await hash(password),
     });
     if (!user) throw new ConflictException('Email already registered');

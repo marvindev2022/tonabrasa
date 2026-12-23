@@ -23,7 +23,7 @@ export const forgotPasswordSchema = z.object({ storeId, email });
 
 export const resetPasswordSchema = z.object({ token: z.string().min(1).max(100), password: newPassword });
 
-export const staffSchema = z.object({ name, email, password: newPassword });
+export const staffSchema = z.object({ name, email, password: newPassword, role: z.enum(['store_staff', 'courier']).default('store_staff') });
 
 export const profileSchema = z.object({ name, phone });
 

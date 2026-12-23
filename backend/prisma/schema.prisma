@@ -130,6 +130,9 @@ model Order {
   discountCents    Int                  @default(0) @map("discount_cents")
   payOnReceipt     Boolean              @default(false) @map("pay_on_receipt")
   channel          String               @default("online")
+  runId            String?              @map("run_id") @db.Uuid
+  run              DeliveryRun?         @relation(fields: [runId], references: [id])
+  runPosition      Int?                 @map("run_position")
   deliveryCode     String?              @map("delivery_code")
   codeAttempts     Int                  @default(0) @map("code_attempts")
   codeConfirmed    Boolean              @default(false) @map("code_confirmed")
@@ -145,6 +148,19 @@ model Order {
   @@index([userId])
   @@index([status, expiresAt])
   @@map("order")
+}
+
+model DeliveryRun {
+  id             String    @id @default(uuid()) @db.Uuid
+  courierId      String    @map("courier_id") @db.Uuid
+  distanceMeters Int?      @map("distance_meters")
+  path           Json?
+  startedAt      DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  finishedAt     DateTime? @map("finished_at") @db.Timestamptz
+  orders         Order[]
+
+  @@index([courierId, finishedAt])
+  @@map("delivery_run")
 }
 
 model OrderItem {
