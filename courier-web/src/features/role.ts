@@ -1,4 +1,5 @@
-export const isCourier = (token: string): boolean => {
+export const canDeliver = (token: string): boolean => {
   const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-  return (JSON.parse(atob(payload)) as { role: string }).role === 'courier';
+  const { role } = JSON.parse(atob(payload)) as { role: string };
+  return role === 'courier' || role === 'store_admin';
 };

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { brand } from '../../store-web/src/brand';
 import { accessToken, isSignedIn, signIn, signOut } from '../../store-web/src/features/session';
 import { Deliveries } from './components/deliveries';
-import { isCourier } from './features/role';
+import { canDeliver } from './features/role';
 
 type Access = 'checking' | 'visitor' | 'denied' | 'courier';
 
@@ -17,7 +17,7 @@ export const App = () => {
 
   useEffect(() => {
     void accessToken().then((token) => {
-      setAccess(token ? (isCourier(token) ? 'courier' : 'denied') : 'visitor');
+      setAccess(token ? (canDeliver(token) ? 'courier' : 'denied') : 'visitor');
     });
   }, []);
 

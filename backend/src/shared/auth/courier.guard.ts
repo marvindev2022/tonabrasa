@@ -14,7 +14,9 @@ export class CourierGuard extends TokenGuard {
     const { authorization } = request.headers;
     if (!authorization) throw new UnauthorizedException('Login required');
     const viewer = await this.verify(authorization);
-    if (viewer.role !== 'courier') throw new ForbiddenException('Couriers only');
+    if (viewer.role !== 'courier' && viewer.role !== 'store_admin') {
+      throw new ForbiddenException('Delivery team only');
+    }
     request.viewerId = viewer.id;
     return true;
   }
