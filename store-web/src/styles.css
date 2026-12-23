@@ -208,7 +208,9 @@ progress { width: 100%; accent-color: var(--brand); }
 .legal { display: flex; flex-direction: column; gap: 18px; max-width: 680px; margin: 0 auto; line-height: 1.6; }
 .footer-legal a { color: inherit; }
 .order-alerts { position: fixed; top: 12px; left: var(--side); right: var(--side); z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
-.order-alerts a { pointer-events: auto; padding: 12px 20px; border-radius: 999px; background: var(--brand); color: var(--ink); font-weight: 700; text-align: center; text-decoration: none; }
+.order-alerts p { pointer-events: auto; display: flex; align-items: center; margin: 0; border-radius: 999px; background: var(--brand); font-weight: 700; text-align: center; }
+.order-alerts a { padding: 12px 4px 12px 20px; color: var(--ink); text-decoration: none; }
+.order-alerts button { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--ink); font-size: 22px; cursor: pointer; }
 
 .toasts { position: fixed; inset: 16px 16px auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; flex-direction: column; gap: 8px; }
 .toasts:popover-open { display: flex; }
