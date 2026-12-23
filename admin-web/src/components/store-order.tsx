@@ -129,7 +129,7 @@ export const StoreOrderCard = ({ order, pending, canSkipCode, onAdvance }: Store
     )}
     {order.needsCode && order.status === 'completed' && (
       <p className={order.codeConfirmed ? 'success' : 'error'}>
-        {order.codeConfirmed ? 'Entrega confirmada com o código do cliente.' : 'Concluído sem o código do cliente.'}
+        {order.codeConfirmed ? `${order.fulfillment === 'delivery' ? 'Entrega' : 'Retirada'} confirmada com o código do cliente.` : 'Concluído sem o código do cliente.'}
       </p>
     )}
     <div className="order-tools">
