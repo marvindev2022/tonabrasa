@@ -21,12 +21,13 @@ export interface StoreOrder extends Order {
   customerPhone: string;
   nextStatuses: string[];
   needsCode: boolean;
-  pickupCode: string | null;
+  needsPickupCode: boolean;
+  hasCourier: boolean;
   codeConfirmed: boolean;
 }
 
 const ORDER =
-  'id number fulfillment address status deliveryFeeCents discountCents payOnReceipt totalCents expiresAt createdAt channel paymentMethod customerName customerPhone nextStatuses needsCode pickupCode codeConfirmed observation items { productId productName quantity unitPriceCents notes observation }';
+  'id number fulfillment address status deliveryFeeCents discountCents payOnReceipt totalCents expiresAt createdAt channel paymentMethod customerName customerPhone nextStatuses needsCode needsPickupCode hasCourier codeConfirmed observation items { productId productName quantity unitPriceCents notes observation }';
 
 export const fetchStoreOrders = async () =>
   (await request<{ storeOrders: StoreOrder[] }>(`{ storeOrders { ${ORDER} } }`)).storeOrders;
@@ -59,12 +60,13 @@ export interface Completion {
   paymentMethod: PaymentMethod | null;
   code?: string;
   withoutCode?: boolean;
+  byStore?: boolean;
 }
 
 export const advanceOrder = async (id: string, status: string, completion: Completion) =>
   (
     await request<{ advanceOrder: StoreOrder[] }>(
-      `mutation ($id: ID!, $status: String!, $paymentMethod: String, $code: String, $withoutCode: Boolean) { advanceOrder(id: $id, status: $status, paymentMethod: $paymentMethod, code: $code, withoutCode: $withoutCode) { ${ORDER} } }`,
+      `mutation ($id: ID!, $status: String!, $paymentMethod: String, $code: String, $withoutCode: Boolean, $byStore: Boolean) { advanceOrder(id: $id, status: $status, paymentMethod: $paymentMethod, code: $code, withoutCode: $withoutCode, byStore: $byStore) { ${ORDER} } }`,
       { id, status, ...completion },
     )
   ).advanceOrder;

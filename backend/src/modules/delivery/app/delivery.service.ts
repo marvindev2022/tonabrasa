@@ -8,9 +8,12 @@ import { periodSchema } from '../../order/domain/report.js';
 import { Point, RouteMap } from '../../order/infra/route-map.js';
 import { StoreService } from '../../store/app/store.service.js';
 import { feeShare, fuelCost } from '../domain/earnings.js';
+import { referralProgress } from '../domain/referral.js';
 
 const MAX_STOPS = 8;
+const OPEN = ['ready', 'out_for_delivery'];
 const DAY_MS = 24 * 60 * 60 * 1000;
+const referralSchema = z.object({ courierId: z.uuid(), referrerId: z.uuid(), friendName: z.string().trim().min(2).max(80) });
 const orderIdsSchema = z.array(z.uuid()).min(1).max(MAX_STOPS);
 
 @Injectable()
@@ -47,7 +50,7 @@ export class DeliveryService {
         .filter(({ status }) => statuses.includes(status))
         .reduce((sum, order) => sum + feeShare(settings, order.deliveryFeeCents), 0);
     const fuelCents = fuelCost(settings, run.distanceMeters);
-    if (!run.orders.some(({ status }) => status === 'out_for_delivery')) {
+    if (!run.orders.some(({ status }) => OPEN.includes(status))) {
       await this.prisma.deliveryRun.update({
         where: { id: run.id },
         data: { finishedAt: new Date(), feeShareCents: earned(['completed']), fuelCents },
@@ -58,7 +61,7 @@ export class DeliveryService {
       ...run,
       origin: settings.location,
       path: (run.path ?? []) as Point[],
-      feeShareCents: earned(['completed', 'out_for_delivery']),
+      feeShareCents: earned(['completed', ...OPEN]),
       fuelCents,
       orders: run.orders.map((order) => ({
         ...order,
@@ -85,6 +88,25 @@ export class DeliveryService {
       minutes: Math.round((finishedAt!.getTime() - startedAt.getTime()) / 60_000),
       orderNumbers: orders.map(({ number }) => number),
     }));
+  }
+
+  async refer(input: unknown) {
+    const referral = parse(referralSchema, input);
+    if (referral.courierId === referral.referrerId) throw new ConflictException('Couriers cannot refer themselves');
+    await this.prisma.courierReferral.create({ data: referral });
+  }
+
+  async referrals(referrerId: string | undefined) {
+    const referrals = await this.prisma.courierReferral.findMany({ where: { referrerId }, orderBy: { createdAt: 'desc' } });
+    return Promise.all(
+      referrals.map(async ({ courierId, referrerId: owner, friendName }) => {
+        const delivered = await this.prisma.order.findMany({
+          where: { status: 'completed', run: { courierId, finishedAt: { not: null } } },
+          select: { run: { select: { finishedAt: true } } },
+        });
+        return { referrerId: owner, friendName, ...referralProgress(delivered.map(({ run }) => run!.finishedAt!)) };
+      }),
+    );
   }
 
   async start(courierId: string, input: unknown) {
@@ -114,12 +136,9 @@ export class DeliveryService {
       for (const [position, order] of sorted.entries()) {
         const { count } = await tx.order.updateMany({
           where: { id: order?.id ?? ids[position], status: 'ready', fulfillment: 'delivery', runId: null },
-          data: { status: 'out_for_delivery', runId: run.id, runPosition: position },
+          data: { runId: run.id, runPosition: position },
         });
         if (count === 0) throw new ConflictException('Order already taken');
-        await tx.orderStatusHistory.create({
-          data: { orderId: order.id, status: 'out_for_delivery', changedBy: courierId },
-        });
       }
     });
     return sorted.map((order) => order.id);

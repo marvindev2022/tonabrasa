@@ -147,6 +147,8 @@ export const findZone = <T extends { neighborhood: string }>(
 
 export interface StoreOrder extends Order {
   reserved?: unknown;
+  runId?: string | null;
+  pickupCode?: string | null;
   userId: string;
   channel: string;
   paymentMethod: string | null;

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { formatMoney } from '../../../store-web/src/features/money';
 import { Metric } from '../components/metric';
 import { PeriodSwitch } from '../components/period-switch';
+import { Referrals } from '../components/referrals';
 import { fetchRates, Rates } from '../features/delivery-api';
-import { totalsOf } from '../features/earnings';
+import { ratio, totalsOf } from '../features/earnings';
 import { useRuns } from '../features/use-runs';
 
 export const FinancePage = () => {
@@ -33,9 +34,9 @@ export const FinancePage = () => {
         </p>
       </div>
       <div className="metrics">
-        <Metric value={formatMoney(total.deliveries ? Math.round(total.earnedCents / total.deliveries) : 0)} label="por entrega" />
-        <Metric value={formatMoney(total.meters ? Math.round((total.earnedCents * 1000) / total.meters) : 0)} label="por km" />
-        <Metric value={`${((rates ? total.meters / 1000 / rates.kmPerLiter : 0)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`} label="combustível estimado" />
+        <Metric label="Por entrega" value={formatMoney(ratio(total.earnedCents, total.deliveries))} />
+        <Metric label="Por km" value={formatMoney(ratio(total.earnedCents * 1000, total.meters))} />
+        <Metric value={`${((rates ? total.meters / 1000 / rates.kmPerLiter : 0)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L`} label="Combustível estimado" />
       </div>
       {rates && (
         <p className="muted">
@@ -43,6 +44,7 @@ export const FinancePage = () => {
           {formatMoney(rates.fuelPriceCents)} e {rates.kmPerLiter} km por litro.
         </p>
       )}
+      <Referrals />
     </>
   );
 };

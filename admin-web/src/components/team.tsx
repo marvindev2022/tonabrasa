@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Field } from '../../../store-web/src/components/field';
 import { useAction } from '../../../store-web/src/features/use-action';
-import { createStaff, fetchStaff, removeStaff, Staff } from '../features/staff-api';
+import { createStaff, fetchStaff, referCourier, removeStaff, Staff } from '../features/staff-api';
 
 export const Team = () => {
   const [staff, setStaff] = useState<Staff[]>([]);
@@ -15,9 +15,12 @@ export const Team = () => {
   const add = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const data = Object.fromEntries(new FormData(form)) as unknown as Parameters<typeof createStaff>[0];
+    const { referrerId, ...data } = Object.fromEntries(new FormData(form)) as unknown as Parameters<typeof createStaff>[0] & {
+      referrerId: string;
+    };
     void run(async () => {
       await createStaff(data);
+      if (data.role === 'courier' && referrerId) await referCourier(data.email, referrerId);
       form.reset();
       await refresh();
     }, 'Acesso criado.');
@@ -58,6 +61,19 @@ export const Team = () => {
           <select name="role">
             <option value="store_staff">Funcionário</option>
             <option value="courier">Entregador</option>
+          </select>
+        </label>
+        <label className="field">
+          Entregador indicado por
+          <select name="referrerId">
+            <option value="">Ninguém</option>
+            {staff
+              .filter(({ role }) => role === 'courier')
+              .map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
           </select>
         </label>
         <button type="submit" className="button secondary" disabled={pending}>

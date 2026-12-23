@@ -32,7 +32,8 @@ export const collectsPayment = (order: StoreOrder, status: string): boolean =>
   status === 'paid' || (status === 'completed' && order.payOnReceipt);
 
 export const needsDetails = (order: StoreOrder, status: string): boolean =>
-  collectsPayment(order, status) || (status === 'completed' && order.needsCode);
+  collectsPayment(order, status) || (status === 'completed' && order.needsCode) ||
+  (status === 'out_for_delivery' && order.needsPickupCode);
 
 export const waitingFor = (createdAt: string, now = Date.now()): string => {
   const minutes = Math.max(0, Math.floor((now - new Date(createdAt).getTime()) / 60_000));

@@ -104,8 +104,11 @@ export class OrderType {
 
 @ObjectType('StoreOrder')
 export class StoreOrderType extends OrderType {
-  @Field(() => String, { nullable: true })
-  pickupCode!: string | null;
+  @Field()
+  needsPickupCode!: boolean;
+
+  @Field()
+  hasCourier!: boolean;
 
   @Field()
   needsCode!: boolean;

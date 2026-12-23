@@ -52,7 +52,7 @@ const menu: { name: string; products: SeedProduct[] }[] = [
     name: 'Acompanhamentos',
     products: [
       ['Vinagrete', 'Tomate, cebola e pimentão · pote 200 g', '', 600, 'vinaigrette'],
-      ['Molho à campanha', 'Pote 200 g', '', 600, 'campanha-sauce'],
+      ['Maionese da casa', 'Pote 200 g', '', 600, ''],
       ['Arroz branco', 'Porção individual', '', 800, 'white-rice'],
       ['Farofa da casa', 'Com bacon · pote 200 g', '', 700, 'farofa'],
       ['Salpicão', 'Frango desfiado e batata palha · pote 250 g', '', 1200, 'salpicao'],

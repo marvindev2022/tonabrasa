@@ -32,9 +32,11 @@ export const StoreOrderCard = ({ order, pending, canSkipCode, onAdvance }: Store
   };
   const [code, setCode] = useState('');
   const collects = (status: string) => collectsPayment(order, status);
-  const asksCode = (status: string) => status === 'completed' && order.needsCode;
+  const asksPickup = (status: string) => status === 'out_for_delivery' && order.needsPickupCode;
+  const asksCode = (status: string) => (status === 'completed' && order.needsCode) || asksPickup(status);
   const paymentOf = (status: string) => (collects(status) ? payment || null : null);
-  const blocked = (status: string) => (collects(status) && !payment) || (asksCode(status) && code.length !== 4);
+  const blocked = (status: string) =>
+    (collects(status) && !payment) || (asksCode(status) && code.length !== 4) || (asksPickup(status) && !order.hasCourier);
   return (
   <article className="panel" aria-label={`Pedido ${order.number}`}>
     <h3>
@@ -102,7 +104,7 @@ export const StoreOrderCard = ({ order, pending, canSkipCode, onAdvance }: Store
     )}
     {order.nextStatuses.some(asksCode) && (
       <label className="field">
-        Código informado pelo cliente
+        {order.nextStatuses.some(asksPickup) ? 'Código de retirada do motoboy' : 'Código informado pelo cliente'}
         <input
           inputMode="numeric"
           autoComplete="off"
@@ -112,10 +114,18 @@ export const StoreOrderCard = ({ order, pending, canSkipCode, onAdvance }: Store
         />
       </label>
     )}
-    {order.pickupCode && ['ready', 'out_for_delivery'].includes(order.status) && (
-      <p>
-        Código de retirada do motoboy: <strong>{order.pickupCode}</strong>
-      </p>
+    {order.nextStatuses.some(asksPickup) && !order.hasCourier && (
+      <>
+        <p className="muted">Aguardando um motoboy aceitar a entrega no app.</p>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={pending}
+          onClick={() => onAdvance('out_for_delivery', { paymentMethod: null, byStore: true })}
+        >
+          Entrega pela loja
+        </button>
+      </>
     )}
     {order.needsCode && order.status === 'completed' && (
       <p className={order.codeConfirmed ? 'success' : 'error'}>

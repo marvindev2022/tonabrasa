@@ -1,6 +1,17 @@
-export const Metric = ({ value, label }: { value: string | number; label: string }) => (
-  <div className="panel">
+interface MetricProps {
+  label: string;
+  value: string | number;
+  delta?: number | null;
+}
+
+export const Metric = ({ label, value, delta }: MetricProps) => (
+  <div className="metric">
+    <p>{label}</p>
     <strong>{value}</strong>
-    <span className="muted">{label}</span>
+    {delta !== undefined && (
+      <small className="muted">
+        {delta === null ? 'Sem período anterior' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs. anterior`}
+      </small>
+    )}
   </div>
 );

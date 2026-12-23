@@ -72,3 +72,14 @@ export interface Rates {
 
 export const fetchRates = async () =>
   (await request<{ courierRates: Rates }>('{ courierRates { courierPercent fuelPriceCents kmPerLiter } }')).courierRates;
+
+export interface Referral {
+  friendName: string;
+  deliveries: number;
+  goal: number;
+  bonusCents: number;
+  earnedAt: string | null;
+}
+
+export const fetchReferrals = async () =>
+  (await request<{ myReferrals: Referral[] }>('{ myReferrals { friendName deliveries goal bonusCents earnedAt } }')).myReferrals;

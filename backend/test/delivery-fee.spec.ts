@@ -12,4 +12,9 @@ describe('deliveryFee', () => {
     expect(deliveryFee(pricing, 800, null)).toBe(800);
     expect(deliveryFee({ ...pricing, deliveryPerKmCents: 0 }, 800, 3200)).toBe(800);
   });
+
+  it('is free under 500 m from the store', () => {
+    expect(deliveryFee(pricing, 800, 499)).toBe(0);
+    expect(deliveryFee(pricing, 800, 500)).toBe(375);
+  });
 });

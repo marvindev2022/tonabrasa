@@ -276,3 +276,13 @@ model Expense {
 
   @@map("expense")
 }
+
+model CourierReferral {
+  courierId  String   @id @map("courier_id") @db.Uuid
+  referrerId String   @map("referrer_id") @db.Uuid
+  friendName String   @map("friend_name")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([referrerId])
+  @@map("courier_referral")
+}

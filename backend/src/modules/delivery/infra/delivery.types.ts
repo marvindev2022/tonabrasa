@@ -116,3 +116,24 @@ export class CourierRatesType {
   @Field(() => Int)
   kmPerLiter!: number;
 }
+
+@ObjectType('CourierReferral')
+export class CourierReferralType {
+  @Field(() => ID)
+  referrerId!: string;
+
+  @Field()
+  friendName!: string;
+
+  @Field(() => Int)
+  deliveries!: number;
+
+  @Field(() => Int)
+  goal!: number;
+
+  @Field(() => Int)
+  bonusCents!: number;
+
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  earnedAt!: Date | null;
+}
