@@ -141,6 +141,7 @@ model Order {
   runPosition      Int?                 @map("run_position")
   deliveryCode     String?              @map("delivery_code")
   codeAttempts     Int                  @default(0) @map("code_attempts")
+  cardPaymentIntent String?             @map("card_payment_intent")
   pickupCode       String?              @map("pickup_code")
   rating           Int?
   codeConfirmed    Boolean              @default(false) @map("code_confirmed")

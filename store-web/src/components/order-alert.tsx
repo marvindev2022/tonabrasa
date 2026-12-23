@@ -15,6 +15,12 @@ const messages: Record<string, string> = {
   out_for_delivery: 'saiu para entrega',
 };
 
+const DISMISSED_KEY = 'dismissedAlerts';
+
+const alertKey = ({ id, status }: Order) => `${id}:${status}`;
+
+const storedDismissals = (): string[] => JSON.parse(sessionStorage.getItem(DISMISSED_KEY) ?? '[]');
+
 const announce = (order: Order, previous: string | undefined) => {
   if (!previous || previous === order.status) return;
   if (order.status === 'completed') showToast('success', `Pedido ${order.number} concluído. Bom apetite!`);
@@ -25,6 +31,7 @@ const announce = (order: Order, previous: string | undefined) => {
 
 export const OrderAlert = () => {
   const [alerts, setAlerts] = useState<Order[]>([]);
+  const [dismissed, setDismissed] = useState(storedDismissals);
   const seen = useRef(new Map<string, string>());
 
   useEffect(() => {
@@ -47,14 +54,27 @@ export const OrderAlert = () => {
     };
   }, []);
 
+  const dismiss = (order: Order) => {
+    const next = [...dismissed, alertKey(order)];
+    sessionStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
+    setDismissed(next);
+  };
+
   return (
     <div className="order-alerts" role="status">
-      {alerts.map((order) => (
-        <a key={order.id} href="#conta/pedidos">
-          Seu pedido {order.number} {messages[order.status]}.
-          {order.status === (order.fulfillment === 'delivery' ? 'out_for_delivery' : 'ready') && order.deliveryCode && ` Código: ${order.deliveryCode}.`}
-        </a>
-      ))}
+      {alerts
+        .filter((order) => !dismissed.includes(alertKey(order)))
+        .map((order) => (
+          <p key={order.id}>
+            <a href="#conta/pedidos">
+              Seu pedido {order.number} {messages[order.status]}.
+              {order.status === (order.fulfillment === 'delivery' ? 'out_for_delivery' : 'ready') && order.deliveryCode && ` Código: ${order.deliveryCode}.`}
+            </a>
+            <button type="button" aria-label={`Fechar aviso do pedido ${order.number}`} onClick={() => dismiss(order)}>
+              ×
+            </button>
+          </p>
+        ))}
     </div>
   );
 };
