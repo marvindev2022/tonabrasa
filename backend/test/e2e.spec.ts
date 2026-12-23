@@ -93,6 +93,7 @@ describe.skipIf(!url || !existsSync('dist/main.js'))('order from cart to deliver
   afterAll(async () => {
     server?.kill();
     await prisma.order.deleteMany({ where: { userId: { in: users } } });
+    await prisma.deliveryRun.deleteMany({ where: { courierId: { in: users } } });
     await prisma.cart.deleteMany({ where: { userId: { in: users } } });
     await prisma.address.deleteMany({ where: { userId: { in: users } } });
     await prisma.stockMovement.deleteMany({ where: { productId } });
@@ -103,7 +104,7 @@ describe.skipIf(!url || !existsSync('dist/main.js'))('order from cart to deliver
   });
 
   it('keeps the queue order and only closes a delivery with the customer code', async () => {
-    const [first, second, staff] = await Promise.all([sign('customer'), sign('customer'), sign('store_staff')]);
+    const [first, second, staff, courier] = await Promise.all(['customer', 'customer', 'store_staff', 'courier'].map(sign));
     const older = await placeDelivery(first);
     const newer = await placeDelivery(second);
 
@@ -120,7 +121,13 @@ describe.skipIf(!url || !existsSync('dist/main.js'))('order from cart to deliver
     await advance(staff, newer.id, 'preparing');
     await expect(advance(staff, newer.id, 'ready')).rejects.toThrow(`Queue violation|${older.number}`);
     await advance(staff, older.id, 'ready');
-    const { advanceOrder } = await advance(staff, older.id, 'out_for_delivery');
+    await expect(advance(staff, older.id, 'out_for_delivery')).rejects.toThrow('No courier');
+    await call(courier, 'mutation ($ids: [ID!]!) { startRun(orderIds: $ids) }', { ids: [older.id] });
+    const { deliveryRun } = await call<{ deliveryRun: { orders: { pickupCode: string }[] } }>(
+      courier,
+      '{ deliveryRun { orders { pickupCode } } }',
+    );
+    const { advanceOrder } = await advance(staff, older.id, 'out_for_delivery', { code: deliveryRun.orders[0].pickupCode });
     expect(advanceOrder.find(({ id }) => id === older.id)).toMatchObject({ deliveryCode: null, needsCode: true });
 
     const wrong = older.deliveryCode === '0000' ? '1111' : '0000';

@@ -60,12 +60,13 @@ export interface Completion {
   paymentMethod: PaymentMethod | null;
   code?: string;
   withoutCode?: boolean;
+  byStore?: boolean;
 }
 
 export const advanceOrder = async (id: string, status: string, completion: Completion) =>
   (
     await request<{ advanceOrder: StoreOrder[] }>(
-      `mutation ($id: ID!, $status: String!, $paymentMethod: String, $code: String, $withoutCode: Boolean) { advanceOrder(id: $id, status: $status, paymentMethod: $paymentMethod, code: $code, withoutCode: $withoutCode) { ${ORDER} } }`,
+      `mutation ($id: ID!, $status: String!, $paymentMethod: String, $code: String, $withoutCode: Boolean, $byStore: Boolean) { advanceOrder(id: $id, status: $status, paymentMethod: $paymentMethod, code: $code, withoutCode: $withoutCode, byStore: $byStore) { ${ORDER} } }`,
       { id, status, ...completion },
     )
   ).advanceOrder;

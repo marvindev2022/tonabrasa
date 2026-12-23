@@ -115,7 +115,17 @@ export const StoreOrderCard = ({ order, pending, canSkipCode, onAdvance }: Store
       </label>
     )}
     {order.nextStatuses.some(asksPickup) && !order.hasCourier && (
-      <p className="muted">Aguardando um motoboy aceitar a entrega no app.</p>
+      <>
+        <p className="muted">Aguardando um motoboy aceitar a entrega no app.</p>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={pending}
+          onClick={() => onAdvance('out_for_delivery', { paymentMethod: null, byStore: true })}
+        >
+          Entrega pela loja
+        </button>
+      </>
     )}
     {order.needsCode && order.status === 'completed' && (
       <p className={order.codeConfirmed ? 'success' : 'error'}>

@@ -9,7 +9,8 @@ const serviceWith = (runId: string | null) => {
   const repository = { find: async () => order, listAll: async () => [order], advance };
   const service = new OrderService(...([repository] as unknown as ConstructorParameters<typeof OrderService>));
   const leave = (code: string) => service.advance(id, 'out_for_delivery', 'admin', null, { code, skip: true });
-  return { leave, advance };
+  const leaveByStore = () => service.advance(id, 'out_for_delivery', 'admin', null, { code: null, skip: false, byStore: true });
+  return { leave, leaveByStore, advance };
 };
 
 describe('pickup at the store', () => {
@@ -19,5 +20,12 @@ describe('pickup at the store', () => {
     const accepted = serviceWith('run');
     await accepted.leave('4321');
     expect(accepted.advance).toHaveBeenCalled();
+  });
+
+  it('lets the store deliver by itself only when no courier took the order', async () => {
+    await expect(serviceWith('run').leaveByStore()).rejects.toThrow('Wrong pickup code');
+    const unclaimed = serviceWith(null);
+    await unclaimed.leaveByStore();
+    expect(unclaimed.advance).toHaveBeenCalled();
   });
 });
