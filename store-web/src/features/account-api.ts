@@ -1,4 +1,5 @@
 import { request } from './api';
+import { encryptPasswords } from './encrypt-passwords';
 import { accessToken, keepSession, signIn } from './session';
 
 export interface Profile {
@@ -40,7 +41,7 @@ const account = async (path: string, method = 'GET', body?: object): Promise<Res
     method,
     credentials: 'include',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-    body: body && JSON.stringify(body),
+    body: body && JSON.stringify(await encryptPasswords(import.meta.env.VITE_AUTH_URL, body)),
   });
   if (!response.ok) {
     throw new Error(messages[response.status] ?? 'Não foi possível concluir. Tente de novo.');

@@ -1,9 +1,10 @@
-import { Body, Controller, HttpCode, Ip, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Ip, Post, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
 import { PasswordResetService } from '../app/password-reset.service.js';
 import { AuthService } from '../app/auth.service.js';
 import { dropRefreshToken, keepRefreshToken, readRefreshToken } from './refresh-cookie.js';
+import { DecryptPasswords, passwordPublicKey } from './password-cipher.js';
 
 @Controller()
 export class AuthController {
@@ -11,6 +12,12 @@ export class AuthController {
     private readonly service: AuthService,
     private readonly passwords: PasswordResetService,
   ) {}
+
+  @Get('password-key')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  passwordKey() {
+    return { publicKey: passwordPublicKey };
+  }
 
   @Post('password/forgot')
   @HttpCode(202)
@@ -21,18 +28,18 @@ export class AuthController {
 
   @Post('password/reset')
   @HttpCode(204)
-  reset(@Body() body: unknown) {
+  reset(@Body(DecryptPasswords) body: unknown) {
     return this.passwords.reset(body);
   }
 
   @Post('register')
-  register(@Body() body: unknown) {
+  register(@Body(DecryptPasswords) body: unknown) {
     return this.service.register(body);
   }
 
   @Post('login')
   @HttpCode(200)
-  login(@Body() body: unknown, @Ip() address: string) {
+  login(@Body(DecryptPasswords) body: unknown, @Ip() address: string) {
     return this.service.login(body, address);
   }
 

@@ -6,6 +6,7 @@ Login próprio das lojas: e-mail e senha, conta separada por loja.
 |---|---|---|
 | `POST /register` | `storeId, email, name, phone, password, redirectUri, codeChallenge` | `code` |
 | `POST /login` | `storeId, email, password, redirectUri, codeChallenge` | `code` |
+| `GET /password-key` | | `publicKey` (RSA-OAEP, SHA-256) |
 | `POST /token` | `grantType: authorization_code, code, codeVerifier, redirectUri` ou `grantType: refresh_token` (o refresh token vem do cookie) | `accessToken, expiresIn` e o cookie |
 | `POST /logout` | `{}` (o refresh token vem do cookie) | 204 |
 | `POST /password/forgot` | `storeId, email` | 204; envia o link por e-mail |
@@ -28,6 +29,8 @@ Exigem `Authorization: Bearer <token>` de cliente ou de administrador da loja.
 | `POST /account/delete` | `password` | 204 |
 
 Um token de acesso já emitido vale até expirar (15 min).
+
+Os campos `password`, `currentPassword` e `newPassword` vão cifrados com a chave de `/password-key`; texto puro é recusado. Isso reduz a exposição em logs e intermediários e não substitui o HTTPS. A chave vive na memória, o que vale para uma instância só.
 
 O refresh token vai em um cookie `HttpOnly`, `SameSite=Strict`, um por site de origem. Por isso os fronts e o `auth` precisam estar no mesmo domínio registrável (por exemplo, `loja.exemplo.com` e `auth.exemplo.com`).
 
