@@ -25,6 +25,11 @@ export class DeliveryResolver {
     return this.service.activeRun(courierId);
   }
 
+  @Query(() => [StopType])
+  cookingDeliveries() {
+    return this.service.cooking();
+  }
+
   @Query(() => CourierRatesType)
   courierRates() {
     return this.service.rates();

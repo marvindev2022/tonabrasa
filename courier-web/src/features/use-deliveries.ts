@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchDeliveries, Run, Stop } from './delivery-api';
+import { Deliveries, fetchDeliveries } from './delivery-api';
 
 const REFRESH_MS = 15_000;
 
 export const useDeliveries = () => {
-  const [data, setData] = useState<{ waitingDeliveries: Stop[]; deliveryRun: Run | null } | null>(null);
+  const [data, setData] = useState<Deliveries | null>(null);
   const refresh = useCallback(async () => setData(await fetchDeliveries()), []);
 
   useEffect(() => {

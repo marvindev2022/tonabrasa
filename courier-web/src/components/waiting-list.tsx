@@ -6,27 +6,27 @@ import { deliveryError } from '../features/delivery-error';
 import { trip } from '../features/format';
 
 export const WaitingList = ({ stops, onStart }: { stops: Stop[]; onStart: () => Promise<void> }) => {
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [skipped, setSkipped] = useState<string[]>([]);
   const { pending, run } = useAction();
-  const selected = chosen.filter((id) => stops.some((stop) => stop.id === id));
+  const selected = stops.map(({ id }) => id).filter((id) => !skipped.includes(id));
 
-  if (!stops.length) return <p className="muted">Nenhum pedido pronto para entrega. A lista se atualiza sozinha.</p>;
+  if (!stops.length) return <p className="panel muted">Nenhum pedido pronto agora. A lista se atualiza sozinha.</p>;
 
   const toggle = (id: string) =>
-    setChosen((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
+    setSkipped((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
 
   const start = () =>
     void run(async () => {
       await startRun(selected).catch((error: unknown) => {
         throw deliveryError(error);
       });
-      setChosen([]);
+      setSkipped([]);
       await onStart();
     });
 
   return (
     <>
-      <p className="muted">Marque os pedidos que vão nesta saída. A ordem das paradas é calculada para você.</p>
+      <p className="muted">Nova entrega. Desmarque o que não vai nesta saída.</p>
       {stops.map(({ id, number, customerName, address, earningCents, fuelCents, distanceMeters, durationSeconds }) => (
         <label className="panel stop-choice" key={id}>
           <input type="checkbox" checked={selected.includes(id)} onChange={() => toggle(id)} />

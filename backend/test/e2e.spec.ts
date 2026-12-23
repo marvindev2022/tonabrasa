@@ -119,6 +119,8 @@ describe.skipIf(!url || !existsSync('dist/main.js'))('order from cart to deliver
     });
     await advance(staff, older.id, 'preparing');
     await advance(staff, newer.id, 'preparing');
+    const { cookingDeliveries } = await call<{ cookingDeliveries: { id: string }[] }>(courier, '{ cookingDeliveries { id } }');
+    expect(cookingDeliveries.map(({ id }) => id)).toEqual(expect.arrayContaining([older.id, newer.id]));
     await expect(advance(staff, newer.id, 'ready')).rejects.toThrow(`Queue violation|${older.number}`);
     await advance(staff, older.id, 'ready');
     await expect(advance(staff, older.id, 'out_for_delivery')).rejects.toThrow('No courier');
