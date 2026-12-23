@@ -1,0 +1,45 @@
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { hash } from '@node-rs/argon2';
+import { staffSchema, User } from '../domain/auth.js';
+import { parse } from '../shared/parse.js';
+import { AuthRepository } from './auth.repository.js';
+
+const publicView = ({ id, name, email }: User) => ({ id, name, email });
+
+@Injectable()
+export class StaffService {
+  constructor(private readonly repository: AuthRepository) {}
+
+  async list(adminId: string) {
+    const storeId = await this.storeOf(adminId);
+    return (await this.repository.listStaff(storeId)).map(publicView);
+  }
+
+  async create(adminId: string, input: unknown) {
+    const storeId = await this.storeOf(adminId);
+    const { name, email, password } = parse(staffSchema, input);
+    const user = await this.repository.createUser({
+      storeId,
+      name,
+      email,
+      phone: '',
+      role: 'store_staff',
+      passwordHash: await hash(password),
+    });
+    if (!user) throw new ConflictException('Email already registered');
+    return publicView(user);
+  }
+
+  async remove(adminId: string, id: string): Promise<void> {
+    const storeId = await this.storeOf(adminId);
+    const staff = (await this.repository.listStaff(storeId)).find((user) => user.id === id);
+    if (!staff) throw new NotFoundException('Staff not found');
+    await this.repository.deleteUser(staff.id);
+  }
+
+  private async storeOf(adminId: string): Promise<string> {
+    const admin = await this.repository.findUserById(adminId);
+    if (admin?.role !== 'store_admin' || admin.blockedAt) throw new ForbiddenException('Store admins only');
+    return admin.storeId;
+  }
+}

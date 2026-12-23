@@ -1,0 +1,72 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model StoreClient {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  redirectUris String[] @map("redirect_uris")
+  origins      String[]
+
+  @@map("store_client")
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  storeId      String     @map("store_id") @db.Uuid
+  role         String     @default("customer")
+  email        String
+  name         String
+  phone        String?
+  passwordHash String     @map("password_hash")
+  blockedAt    DateTime?  @map("blocked_at") @db.Timestamptz
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  sessions     Session[]
+  codes        AuthCode[]
+  resets       PasswordReset[]
+
+  @@unique([storeId, email])
+  @@map("user")
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId         String    @map("family_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz
+
+  @@index([familyId])
+  @@map("session")
+}
+
+model PasswordReset {
+  tokenHash String    @id @map("token_hash")
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+
+  @@map("password_reset")
+}
+
+model AuthCode {
+  codeHash      String    @id @map("code_hash")
+  userId        String    @map("user_id") @db.Uuid
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redirectUri   String    @map("redirect_uri")
+  codeChallenge String    @map("code_challenge")
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz
+  usedAt        DateTime? @map("used_at") @db.Timestamptz
+
+  @@map("auth_code")
+}
