@@ -9,7 +9,7 @@ import { Point, RouteMap } from '../../order/infra/route-map.js';
 import { StoreService } from '../../store/app/store.service.js';
 import { feeShare, fuelCost } from '../domain/earnings.js';
 import { referralProgress } from '../domain/referral.js';
-import { stopOrder } from '../domain/stop-order.js';
+import { HANDOVER_SECONDS, stopOrder } from '../domain/stop-order.js';
 
 const MAX_STOPS = 8;
 const OPEN = ['ready', 'out_for_delivery'];
@@ -83,23 +83,32 @@ export class DeliveryService {
       include: {
         orders: {
           where: { status: 'completed' },
-          include: { history: { where: { status: 'completed' } } },
+          include: { history: { where: { status: { in: ['out_for_delivery', 'completed'] } } } },
         },
       },
       orderBy: { finishedAt: 'desc' },
     });
-    return runs.map(({ orders, startedAt, finishedAt, ...run }) => ({
-      ...run,
-      finishedAt: finishedAt!,
-      minutes: Math.round((finishedAt!.getTime() - startedAt.getTime()) / 60_000),
-      orderNumbers: orders.map(({ number }) => number),
-      estimatedMinutes: run.durationSeconds === null ? null : Math.round(run.durationSeconds / 60),
-      deliveries: orders.map(({ number, rating, createdAt, history }) => ({
-        number,
-        rating,
-        minutes: Math.round(((history[0]?.changedAt ?? finishedAt!).getTime() - createdAt.getTime()) / 60_000),
-      })),
-    }));
+    return runs.map(({ orders, startedAt, finishedAt, ...run }) => {
+      const timesOf = (status: string) =>
+        orders.flatMap(({ history }) => history.filter((entry) => entry.status === status).map((entry) => entry.changedAt.getTime()));
+      const pickups = timesOf('out_for_delivery');
+      const leftAt = pickups.length ? Math.min(...pickups) : startedAt.getTime();
+      return {
+        ...run,
+        finishedAt: finishedAt!,
+        minutes: Math.round((finishedAt!.getTime() - leftAt) / 60_000),
+        orderNumbers: orders.map(({ number }) => number),
+        estimatedMinutes:
+          run.durationSeconds === null ? null : Math.round((run.durationSeconds + HANDOVER_SECONDS * orders.length) / 60),
+        deliveries: orders.map(({ number, rating, createdAt, history }) => ({
+          number,
+          rating,
+          minutes: Math.round(
+            ((history.find(({ status }) => status === 'completed')?.changedAt ?? finishedAt!).getTime() - createdAt.getTime()) / 60_000,
+          ),
+        })),
+      };
+    });
   }
 
   async refer(input: unknown) {

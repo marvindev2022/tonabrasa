@@ -1,4 +1,4 @@
-const HANDOVER_SECONDS = 240;
+export const HANDOVER_SECONDS = 240;
 
 const permutations = (items: number[]): number[][] =>
   items.length <= 1
