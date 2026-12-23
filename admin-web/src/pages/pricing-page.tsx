@@ -2,27 +2,31 @@ import { useState } from 'react';
 import { Skeleton } from '../../../store-web/src/components/skeleton';
 import { PriceRow } from '../components/price-row';
 import { updateProduct } from '../features/catalog-api';
-import { costOf, healthLabels, healthOf, metricsOf } from '../features/pricing';
+import { costOf, defaultTargetOf, healthLabels, healthOf, metricsOf } from '../features/pricing';
 import { useCatalog } from '../features/use-catalog';
 
-const TARGET_KEY = 'targetCmv';
-const DEFAULT_TARGET = 35;
+const targetKey = (categoryId: string) => `targetCmv:${categoryId}`;
 
 export const PricingPage = () => {
   const { catalog, pending, change } = useCatalog();
-  const [target, setTarget] = useState(Number(localStorage.getItem(TARGET_KEY)) || DEFAULT_TARGET);
+  const [targets, setTargets] = useState<Record<string, number>>({});
 
   if (!catalog) return <Skeleton />;
 
-  const changeTarget = (value: number) => {
-    setTarget(value);
-    localStorage.setItem(TARGET_KEY, String(value));
+  const targetOf = (categoryId: string) =>
+    targets[categoryId] ||
+    Number(localStorage.getItem(targetKey(categoryId))) ||
+    defaultTargetOf(catalog.categories.find(({ id }) => id === categoryId)?.name ?? '');
+
+  const changeTarget = (categoryId: string, value: number) => {
+    setTargets((current) => ({ ...current, [categoryId]: value }));
+    localStorage.setItem(targetKey(categoryId), String(value));
   };
 
   const healths = catalog.products.map((product) => {
     const cost = costOf(product, catalog.products);
     const cmv = cost === null || !product.priceCents ? null : metricsOf(product.priceCents, cost).cmv;
-    return healthOf(cmv, target || DEFAULT_TARGET);
+    return healthOf(cmv, targetOf(product.categoryId));
   });
 
   return (
@@ -48,18 +52,18 @@ export const PricingPage = () => {
           <dd>Por quantas vezes o custo foi multiplicado. De R$ 10 para R$ 30: 3×. Não é o mesmo que margem.</dd>
         </div>
       </dl>
-      <label className="field target">
-        CMV que você quer (%): a sugestão de preço parte dele
-        <input type="number" min={10} max={80} value={target} onChange={(event) => changeTarget(Number(event.target.value))} />
-      </label>
       <p className="muted">Na compra, informe quanto você paga por unidade, quilo, litro ou pacote. Na porção, o peso cru que vai em cada venda, já contando as aparas.</p>
       <p className="muted">
-        Verde: CMV até a sua meta. Amarelo: até 10 pontos acima. Vermelho: mais que isso.
+        Cada categoria tem a própria meta, porque refrigerante e carne custam mais que drink e acompanhamento. Verde: CMV até a meta. Amarelo: até 10 pontos acima. Vermelho: mais que isso.
       </p>
       <p className="muted">Em alimentação costuma-se mirar entre 25% e 40%. Clique no preço sugerido para usar, ajuste se quiser e salve.</p>
       {catalog.categories.map((category) => (
         <section key={category.id} aria-label={category.name}>
           <h2>{category.name}</h2>
+          <label className="field target">
+            Meta de CMV (%)
+            <input type="number" min={10} max={80} value={targetOf(category.id)} onChange={(event) => changeTarget(category.id, Number(event.target.value))} />
+          </label>
           <div className="price-table">
             <table>
               <thead>
@@ -79,7 +83,7 @@ export const PricingPage = () => {
                       key={product.id}
                       product={product}
                       costCents={costOf(product, catalog.products)}
-                      targetCmv={target || DEFAULT_TARGET}
+                      targetCmv={targetOf(category.id)}
                       pending={pending}
                       onSave={(changes) => void change(() => updateProduct(product.id, changes))}
                     />

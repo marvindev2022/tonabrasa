@@ -44,3 +44,11 @@ export const healthOf = (cmv: number | null, targetCmv: number): keyof typeof he
   if (cmv <= targetCmv) return 'ok';
   return cmv <= targetCmv + WARNING_MARGIN ? 'warning' : 'danger';
 };
+
+const categoryTargets: [RegExp, number][] = [
+  [/refrigerantes/i, 60],
+  [/combos|espetos|cortes|porções|medida/i, 45],
+];
+
+export const defaultTargetOf = (categoryName: string): number =>
+  categoryTargets.find(([pattern]) => pattern.test(categoryName))?.[1] ?? 35;

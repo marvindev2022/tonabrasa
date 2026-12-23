@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Product } from '../src/features/catalog-api';
-import { costOf, healthOf, metricsOf, portionCost, purchaseOf, suggestedPrice, yieldOf } from '../src/features/pricing';
+import { costOf, defaultTargetOf, healthOf, metricsOf, portionCost, purchaseOf, suggestedPrice, yieldOf } from '../src/features/pricing';
 
 describe('pricing', () => {
   it('tells cost share, margin and markup apart', () => {
@@ -41,5 +41,11 @@ describe('portion cost', () => {
 describe('healthOf', () => {
   it('grades the cost share against the target', () => {
     expect([30, 35, 45, 46, null].map((cmv) => healthOf(cmv, 35))).toEqual(['ok', 'ok', 'warning', 'danger', 'unknown']);
+  });
+});
+
+describe('defaultTargetOf', () => {
+  it('accepts a higher cost share for drinks bought ready and for meat', () => {
+    expect(['Refrigerantes e águas', 'Espetos', 'Drinks'].map(defaultTargetOf)).toEqual([60, 45, 35]);
   });
 });
