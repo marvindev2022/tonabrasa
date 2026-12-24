@@ -1,6 +1,5 @@
 import { brand } from '../brand';
 import { useParallax } from '../features/use-parallax';
-import { GreetingMascot } from './greeting-mascot';
 import { PhraseWheel } from './phrase-wheel';
 import { Stickers } from './stickers';
 
@@ -12,7 +11,7 @@ export const Hero = () => {
       <PhraseWheel phrases={brand.phrases} />
       <Stickers />
       <h1 className="mascot">
-        <GreetingMascot alt={`Brasinha, mascote da ${brand.firstName} ${brand.lastName}`} />
+        <img src="/art/mascote.webp" alt={`Brasinha, mascote da ${brand.firstName} ${brand.lastName}`} />
       </h1>
       <a className="down" href="#cardapio" aria-label="Ver o cardápio">
         ↓↓↓
