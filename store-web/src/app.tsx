@@ -8,6 +8,7 @@ import { useAccountSection, useCartOpen } from './features/account-modal';
 import { CartModal } from './components/cart-modal';
 import { isSignedIn, signIn } from './features/session';
 import { useStore } from './features/use-store';
+import { NotificationBell } from './components/notification-bell';
 import { OrderAlert } from './components/order-alert';
 import { LegalPage } from './pages/legal-page';
 import { MenuPage } from './pages/menu-page';
@@ -47,6 +48,7 @@ const Store = () => {
       {cartOpen && <CartModal {...store} />}
       <Account />
       <OrderAlert />
+      {isSignedIn() && <NotificationBell channel="customer" onOpen={() => window.location.assign('#conta/pedidos')} />}
     </>
   );
 };

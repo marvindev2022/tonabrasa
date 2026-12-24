@@ -83,6 +83,7 @@ export class DeliveryResolver {
     @ViewerId() courierId: string,
   ) {
     await this.service.reportIssue(courierId, id, reason);
+    this.notifications.statusChanged({ orderId: id, status: 'issue', by: 'courier' });
     return true;
   }
 
@@ -94,7 +95,7 @@ export class DeliveryResolver {
     @ViewerId() courierId: string,
   ) {
     await this.service.deliver(courierId, id, code, paymentMethod);
-    this.notifications.statusChanged({ orderId: id, status: 'completed' });
+    this.notifications.statusChanged({ orderId: id, status: 'completed', by: 'courier' });
     return true;
   }
 }

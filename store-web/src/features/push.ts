@@ -10,7 +10,9 @@ const refusals: Record<Exclude<NotificationPermission, 'granted'>, string> = {
   default: 'A permissão não foi respondida. Procure o ícone de sino na barra de endereço e escolha Permitir.',
 };
 
-export const enablePush = async (): Promise<void> => {
+export type Channel = 'customer' | 'store' | 'courier';
+
+export const enablePush = async (channel: Channel = 'customer'): Promise<void> => {
   if (!('PushManager' in window)) throw new Error('Este navegador não permite notificações neste endereço.');
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error(refusals[permission]);
@@ -26,7 +28,8 @@ export const enablePush = async (): Promise<void> => {
         throw new Error('O serviço de notificações do navegador não respondeu.', { cause });
       }));
   const { endpoint, keys } = subscription.toJSON();
-  await request('mutation ($input: PushSubscriptionInput!) { savePushSubscription(input: $input) }', {
+  await request('mutation ($input: PushSubscriptionInput!, $channel: String!) { savePushSubscription(input: $input, channel: $channel) }', {
+    channel,
     input: { endpoint, p256dh: keys!.p256dh, auth: keys!.auth },
   });
 };

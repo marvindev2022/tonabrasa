@@ -1,6 +1,6 @@
 import { UnauthorizedException, UseGuards } from '@nestjs/common';
-import { Args, Field, InputType, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { ViewerGuard, ViewerId } from '../../../shared/auth/viewer.guard.js';
+import { Args, Field, ID, InputType, Mutation, ObjectType, Query, Resolver } from '@nestjs/graphql';
+import { ViewerGuard, ViewerId, ViewerRole } from '../../../shared/auth/viewer.guard.js';
 import { OrderNotifications } from './order-notifications.js';
 
 @InputType()
@@ -15,6 +15,21 @@ export class PushSubscriptionInput {
   auth!: string;
 }
 
+@ObjectType('Notification')
+export class NotificationType {
+  @Field(() => ID)
+  id!: string;
+
+  @Field()
+  title!: string;
+
+  @Field()
+  body!: string;
+
+  @Field()
+  createdAt!: Date;
+}
+
 @UseGuards(ViewerGuard)
 @Resolver()
 export class PushResolver {
@@ -25,12 +40,20 @@ export class PushResolver {
     return this.notifications.publicKey;
   }
 
+  @Query(() => [NotificationType], { name: 'notifications' })
+  inbox(@Args('channel') channel: string, @ViewerId() viewerId: string | null, @ViewerRole() role: unknown) {
+    if (!viewerId) throw new UnauthorizedException('Login required');
+    return this.notifications.list(channel, role, viewerId);
+  }
+
   @Mutation(() => Boolean)
   savePushSubscription(
     @Args('input') input: PushSubscriptionInput,
+    @Args('channel', { type: () => String, defaultValue: 'customer' }) channel: string,
     @ViewerId() viewerId: string | null,
+    @ViewerRole() role: unknown,
   ) {
     if (!viewerId) throw new UnauthorizedException('Login required');
-    return this.notifications.subscribe(viewerId, input);
+    return this.notifications.subscribe(viewerId, input, channel, role);
   }
 }

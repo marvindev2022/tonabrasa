@@ -1,24 +1,29 @@
-import { BadRequestException, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue, Worker } from 'bullmq';
 import { sendNotification, setVapidDetails, WebPushError } from 'web-push';
 import { Env } from '../../../config/env.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { parse } from '../../../shared/validation/parse.js';
-import { messageFor, subscriptionSchema } from '../domain/push.js';
+import { Actor, alertsFor, audiencesFor, subscriptionSchema } from '../domain/push.js';
 
 const MAX_SUBSCRIPTIONS = 10;
+
+const HISTORY = 30;
 
 interface StatusChange {
   orderId: string;
   status: string;
+  by?: Actor;
 }
+
+type Alert = ReturnType<typeof alertsFor>[number];
 
 @Injectable()
 export class OrderNotifications implements OnModuleDestroy {
   private readonly logger = new Logger(OrderNotifications.name);
-  private readonly queue?: Queue<StatusChange>;
-  private readonly worker?: Worker<StatusChange>;
+  private readonly queue?: Queue<Alert>;
+  private readonly worker?: Worker<Alert>;
   readonly publicKey: string | null;
 
   constructor(
@@ -39,30 +44,55 @@ export class OrderNotifications implements OnModuleDestroy {
     this.worker.on('failed', (_job, error) => this.logger.error(error.message));
   }
 
-  async subscribe(userId: string, input: unknown): Promise<boolean> {
+  list(channel: string, role: unknown, userId: string) {
+    return this.prisma.notification.findMany({
+      where: { audience: { in: this.audiences(channel, role, userId) } },
+      orderBy: { createdAt: 'desc' },
+      take: HISTORY,
+    });
+  }
+
+  async subscribe(userId: string, input: unknown, channel: string, role: unknown): Promise<boolean> {
+    this.audiences(channel, role, userId);
+    const audience = channel === 'customer' ? null : channel;
     const { endpoint, p256dh, auth } = parse(subscriptionSchema, input);
     if (!this.publicKey) throw new BadRequestException('Notifications are disabled');
     const others = await this.prisma.pushSubscription.count({ where: { userId, endpoint: { not: endpoint } } });
     if (others >= MAX_SUBSCRIPTIONS) await this.prisma.pushSubscription.deleteMany({ where: { userId } });
     await this.prisma.pushSubscription.upsert({
       where: { endpoint },
-      create: { endpoint, userId, p256dh, auth },
-      update: { userId, p256dh, auth },
+      create: { endpoint, userId, p256dh, auth, audience },
+      update: { userId, p256dh, auth, audience },
     });
     return true;
   }
 
   statusChanged(change: StatusChange): void {
-    void this.queue
-      ?.add('status', change, { removeOnComplete: true, removeOnFail: { age: 3600 } })
-      .catch((error: Error) => this.logger.error(error.message));
+    void this.publish(change).catch((error: Error) => this.logger.error(error.message));
   }
 
-  private async send({ orderId, status }: StatusChange): Promise<void> {
-    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
-    const message = order && order.channel === 'online' && messageFor(order.number, status);
-    if (!order || !message) return;
-    const subscriptions = await this.prisma.pushSubscription.findMany({ where: { userId: order.userId } });
+  private async publish({ orderId, status, by = 'store' }: StatusChange): Promise<void> {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId }, include: { run: true } });
+    const alerts = order ? alertsFor(order, status, by) : [];
+    if (!alerts.length) return;
+    await this.prisma.notification.createMany({ data: alerts });
+    for (const alert of alerts) {
+      await this.queue?.add('push', alert, { removeOnComplete: true, removeOnFail: { age: 3600 } });
+    }
+  }
+
+  private audiences(channel: string, role: unknown, userId: string): string[] {
+    const audiences = audiencesFor(channel, role, userId);
+    if (!audiences) throw new ForbiddenException('Not allowed');
+    return audiences;
+  }
+
+  private async send({ audience, orderId, title, body }: Alert): Promise<void> {
+    const shared = audience === 'store' || audience === 'courier';
+    const subscriptions = await this.prisma.pushSubscription.findMany({
+      where: shared ? { audience } : { userId: audience },
+    });
+    const message = { title, body, tag: `order-${orderId}` };
     await Promise.all(
       subscriptions.map(async ({ endpoint, p256dh, auth }) => {
         try {
