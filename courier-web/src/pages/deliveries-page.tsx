@@ -34,7 +34,7 @@ const Home = ({ data, refresh }: HomeProps) => {
 
   return (
     <div className="home">
-      <DeliveryMap origin={run?.origin ?? store} stops={run?.orders ?? (online ? waiting : [])} path={run?.path} />
+      <DeliveryMap origin={run?.origin ?? store} stops={run?.orders ?? []} path={run?.path} />
       <div className="home-side">
         <StatusCard online={online} onToggle={() => setOnline(!online)} earnedCents={total.earnedCents} deliveries={total.deliveries} />
         {run && <RunView run={run} onChange={refresh} />}

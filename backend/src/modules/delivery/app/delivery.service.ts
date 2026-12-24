@@ -43,6 +43,13 @@ export class DeliveryService {
     const settings = await this.store.settings();
     return orders.map((order) => ({
       ...order,
+      customerName: '',
+      customerPhone: '',
+      address: order.address?.split(' · ')[1] ?? null,
+      observation: null,
+      latitude: null,
+      longitude: null,
+      pickupCode: null,
       earningCents: feeShare(settings, order.deliveryFeeCents),
       fuelCents: fuelCost(settings, (order.distanceMeters ?? 0) * 2),
     }));
