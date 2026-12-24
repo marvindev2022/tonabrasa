@@ -1,0 +1,6 @@
+.ask { width: min(420px, 100% - 32px); margin: auto; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--text); }
+.ask::backdrop { background: rgb(0 0 0 / 65%); }
+.ask-form { display: flex; flex-direction: column; gap: 16px; }
+.ask-message { max-height: 50dvh; overflow-y: auto; white-space: pre-line; }
+.ask-input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+.ask-actions { display: flex; flex-direction: column; gap: 8px; }

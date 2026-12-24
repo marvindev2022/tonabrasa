@@ -1,3 +1,4 @@
+import { showToast } from '../../../store-web/src/features/toast';
 import { Skeleton } from '../../../store-web/src/components/skeleton';
 import { lazy, Suspense, useState } from 'react';
 import { formatMoney } from '../../../store-web/src/features/money';
@@ -28,7 +29,7 @@ export const DashboardPage = ({ orders }: { orders: StoreOrder[] | null }) => {
   const exportSales = () =>
     void fetchSales(days).then(
       (sales) => downloadCsv(`vendas-${days}-dias.csv`, salesCsv(sales)),
-      () => window.alert('Não foi possível exportar.'),
+      () => showToast('error', 'Não foi possível exportar.'),
     );
 
   const report = compared?.report;

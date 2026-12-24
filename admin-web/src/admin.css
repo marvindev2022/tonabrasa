@@ -65,8 +65,6 @@
 .tile:disabled img { filter: grayscale(1); opacity: .5; }
 .tile b { color: var(--brand); }
 .tile small { min-height: 16px; color: var(--muted); }
-.sale { padding: 10px 0; border-bottom: 1px solid var(--line); }
-.sale summary { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; }
 .stock-row { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .stock-row span { display: flex; flex-direction: column; }
 
@@ -200,3 +198,9 @@ h1, h2, h3 { letter-spacing: 0.04em; }
   .report-overlay { position: absolute; overflow: visible; background: #fff; }
   .report-tools { display: none; }
 }
+.sales-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.sales-filters input, .sales-filters select { flex: 1 1 160px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.sales-table { overflow-x: auto; }
+.sales-table th, .sales-table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.sales-table .sale-items { white-space: normal; color: var(--muted); }
+.pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 12px; }

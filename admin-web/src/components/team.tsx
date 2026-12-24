@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Field } from '../../../store-web/src/components/field';
 import { useAction } from '../../../store-web/src/features/use-action';
 import { createStaff, fetchStaff, referCourier, removeStaff, Staff } from '../features/staff-api';
+import { confirmDialog } from '../../../store-web/src/features/dialogs';
 
 export const Team = () => {
   const [staff, setStaff] = useState<Staff[]>([]);
@@ -26,8 +27,8 @@ export const Team = () => {
     }, 'Acesso criado.');
   };
 
-  const remove = ({ id, name }: Staff) => {
-    if (!window.confirm(`Remover o acesso de ${name}?`)) return;
+  const remove = async ({ id, name }: Staff) => {
+    if (!(await confirmDialog(`Remover o acesso de ${name}?`, 'Remover'))) return;
     void run(async () => {
       await removeStaff(id);
       await refresh();
@@ -47,7 +48,7 @@ export const Team = () => {
             {person.name} · {person.email}
             {person.role === 'courier' && ' · entregador'}
           </span>
-          <button type="button" className="link" disabled={pending} onClick={() => remove(person)}>
+          <button type="button" className="link" disabled={pending} onClick={() => void remove(person)}>
             Remover
           </button>
         </p>

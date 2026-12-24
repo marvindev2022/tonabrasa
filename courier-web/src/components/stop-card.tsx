@@ -5,6 +5,7 @@ import { deliverOrder, reportDeliveryIssue, Stop } from '../features/delivery-ap
 import { deliveryError } from '../features/delivery-error';
 import { trip } from '../features/format';
 import { arrivedLink, googleMapsLink, wazeLink } from '../features/navigation';
+import { confirmDialog } from '../../../store-web/src/features/dialogs';
 
 interface StopCardProps {
   stop: Stop;
@@ -30,10 +31,10 @@ export const StopCard = ({ stop, position, onDelivered }: StopCardProps) => {
     }, 'Entrega concluída.');
   };
 
-  const report = (event: FormEvent<HTMLFormElement>) => {
+  const report = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const reason = String(new FormData(event.currentTarget).get('reason'));
-    if (!window.confirm(`Avisar a loja que o pedido #${stop.number} não foi entregue?`)) return;
+    if (!(await confirmDialog(`Avisar a loja que o pedido #${stop.number} não foi entregue?`, 'Avisar a loja'))) return;
     void run(async () => {
       await reportDeliveryIssue(stop.id, reason).catch((error: unknown) => {
         throw deliveryError(error);

@@ -46,6 +46,17 @@ describe('buildReport', () => {
   });
 });
 
+describe('report product names', () => {
+  it('adds up a combo sold with and without its contents in the name', () => {
+    const sale = (productName: string) =>
+      ({ status: 'completed', channel: 'online', createdAt: new Date(), totalCents: 100, discountCents: 0, deliveryFeeCents: 0, address: null, userId: 'buyer', items: [{ productName, quantity: 1, unitPriceCents: 100, unitCostCents: null }] }) as unknown as StoreOrder;
+
+    expect(buildReport([sale('Combo Galera'), sale('Combo Galera (3× Carne + 4× Coca-Cola)')], 2, new Date()).products).toEqual([
+      { key: 'Combo Galera', quantity: 2, revenueCents: 200 },
+    ]);
+  });
+});
+
 describe('stockAfter', () => {
   it('never goes below zero', () => {
     expect(stockAfter(null, { type: 'entry', quantity: 5 })).toBe(5);
