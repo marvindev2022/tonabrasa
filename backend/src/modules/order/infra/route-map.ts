@@ -92,8 +92,8 @@ export class RouteMap {
   }
 
   private async locate({ street, number, district, city, state }: Destination) {
-    for (const candidate of [`${number} ${street}`, street, district]) {
-      const query = new URLSearchParams({ street: candidate, city, state, country: 'Brasil', format: 'json', limit: '1' });
+    for (const parts of [[`${number} ${street}`, district], [street, district], [district]]) {
+      const query = new URLSearchParams({ q: [...parts, city, state, 'Brasil'].join(', '), format: 'json', limit: '1' });
       const [place] = await getJson<{ lat: string; lon: string }[]>(`${GEOCODER}?${query}`);
       if (place) return place;
     }
