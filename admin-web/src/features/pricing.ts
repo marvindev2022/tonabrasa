@@ -1,3 +1,4 @@
+import { formatMoney } from '../../../store-web/src/features/money';
 import { Product, Purchase } from './catalog-api';
 
 export const metricsOf = (priceCents: number, costCents: number) => ({
@@ -62,4 +63,15 @@ export const priceFixes = (products: Product[], targetOf: (categoryId: string) =
     return health === 'warning' || health === 'danger'
       ? [{ id: product.id, name: product.name, fromCents: product.priceCents, priceCents: suggestedPrice(cost, target) }]
       : [];
+  });
+
+export const isComposed = (product: Product): boolean => product.costCents === null && product.comboItems.length > 0;
+
+export const compositionOf = (product: Product, products: Product[]): string[] =>
+  product.comboItems.map(({ productId, quantity }) => {
+    const part = products.find(({ id }) => id === productId);
+    const [, name, grams] = /^(.+) · (\d+) g$/.exec(part?.name ?? '') ?? [];
+    const label = grams ? `${quantity * Number(grams)} g de ${name}` : `${quantity}× ${part?.name}`;
+    const cost = part?.costCents ?? null;
+    return `${label}: ${cost === null ? 'sem custo' : formatMoney(cost * quantity)}`;
   });

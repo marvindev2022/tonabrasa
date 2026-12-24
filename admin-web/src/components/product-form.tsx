@@ -42,7 +42,7 @@ export const ProductForm = (props: ProductFormProps) => {
         dailyLimit: text('dailyLimit') ? Number(text('dailyLimit')) : null,
         featured: data.has('featured'),
         minStock: product?.minStock ?? null,
-        costCents: text('cost') ? toCents(text('cost')) : null,
+        costCents: !comboItems.length && text('cost') ? toCents(text('cost')) : null,
         sidesIncluded: Number(text('sides')),
         comboItems,
       },
@@ -74,7 +74,11 @@ export const ProductForm = (props: ProductFormProps) => {
         <Field label="Frase curta (ex.: Na brasa agora)" name="highlight" defaultValue={product?.highlight} maxLength={60} />
         <Field label="Preço (R$)" name="price" inputMode="decimal" pattern={MONEY} defaultValue={fromCents(product?.priceCents ?? null)} required />
         <Field label="Preço promocional (vazio = sem promoção)" name="promo" inputMode="decimal" pattern={MONEY} defaultValue={fromCents(product?.promoPriceCents ?? null)} />
-        <Field label="Custo para você (R$, o cliente não vê)" name="cost" inputMode="decimal" pattern={MONEY} defaultValue={fromCents(product?.costCents ?? null)} />
+        {comboItems.length ? (
+          <p className="muted">O custo é somado dos itens do combo. Veja o valor e o preço sugerido em Preço e margem.</p>
+        ) : (
+          <Field label="Custo para você (R$, o cliente não vê)" name="cost" inputMode="decimal" pattern={MONEY} defaultValue={fromCents(product?.costCents ?? null)} />
+        )}
         <Field label="Acompanhamentos inclusos (0 = nenhum)" name="sides" type="number" min={0} max={5} defaultValue={product?.sidesIncluded ?? 0} required />
         <Field label="Quantos pode vender por dia (vazio = sem limite)" name="dailyLimit" type="number" min={0} defaultValue={product?.dailyLimit ?? ''} />
         <Field label={product?.photoUrl ? 'Trocar foto' : 'Foto'} name="photo" type="file" accept="image/*" />

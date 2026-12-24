@@ -107,8 +107,15 @@ export const costOf = (product: {
   );
 };
 
+const BY_WEIGHT_NAME = /^(.+) · (\d+) g$/;
+
 export const contentsOf = (components: Component[]): string =>
-  components.map(({ quantity, product }) => `${quantity}× ${product.name}`).join(' + ');
+  components
+    .map(({ quantity, product }) => {
+      const [, name, grams] = BY_WEIGHT_NAME.exec(product.name) ?? [];
+      return grams ? `${quantity * Number(grams)} g de ${name}` : `${quantity}× ${product.name}`;
+    })
+    .join(' + ');
 
 const PORTION_SYMBOLS: Record<string, string> = { kg: 'g', l: 'ml' };
 const WRITTEN_WEIGHT = /\d+\s?(g|ml)\b/i;
