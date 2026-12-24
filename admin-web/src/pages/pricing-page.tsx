@@ -3,7 +3,7 @@ import { Skeleton } from '../../../store-web/src/components/skeleton';
 import { formatMoney } from '../../../store-web/src/features/money';
 import { PriceRow } from '../components/price-row';
 import { updateProduct } from '../features/catalog-api';
-import { costOf, defaultTargetOf, healthLabels, healthOf, metricsOf, priceFixes } from '../features/pricing';
+import { compositionOf, costOf, defaultTargetOf, healthLabels, healthOf, metricsOf, priceFixes } from '../features/pricing';
 import { useCatalog } from '../features/use-catalog';
 import { confirmDialog } from '../../../store-web/src/features/dialogs';
 
@@ -100,6 +100,7 @@ export const PricingPage = () => {
                       key={`${product.id}:${product.priceCents}`}
                       product={product}
                       costCents={costOf(product, catalog.products)}
+                      composition={compositionOf(product, catalog.products)}
                       targetCmv={targetOf(category.id)}
                       pending={pending}
                       onSave={(changes) => void change(() => updateProduct(product.id, changes))}
