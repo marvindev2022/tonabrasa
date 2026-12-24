@@ -77,6 +77,16 @@ export class DeliveryResolver {
   }
 
   @Mutation(() => Boolean)
+  async reportDeliveryIssue(
+    @Args('id', { type: () => ID }) id: string,
+    @Args('reason') reason: string,
+    @ViewerId() courierId: string,
+  ) {
+    await this.service.reportIssue(courierId, id, reason);
+    return true;
+  }
+
+  @Mutation(() => Boolean)
   async deliverOrder(
     @Args('id', { type: () => ID }) id: string,
     @Args('code') code: string,

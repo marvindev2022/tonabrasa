@@ -59,6 +59,9 @@ export const StoreOrderCard = ({ order, pending, canSkipCode, onAdvance }: Store
       {order.customerName} · <a href={`tel:${order.customerPhone}`}>{order.customerPhone}</a>
     </p>
     {order.address && <p className="muted">{order.address}</p>}
+    {order.deliveryIssue && order.status === 'out_for_delivery' && (
+      <p className="error">Motoboy não entregou: {order.deliveryIssue}</p>
+    )}
     <ul className="order-items">
       {order.items.map((item) => (
         <li className="line-row" key={item.productId}>

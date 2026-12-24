@@ -151,6 +151,7 @@ export interface StoreOrder extends Order {
   reserved?: unknown;
   runId?: string | null;
   pickupCode?: string | null;
+  deliveryIssue?: string | null;
   userId: string;
   channel: string;
   paymentMethod: string | null;

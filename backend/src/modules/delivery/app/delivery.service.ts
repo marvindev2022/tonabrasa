@@ -15,6 +15,7 @@ const MAX_STOPS = 8;
 const OPEN = ['ready', 'out_for_delivery'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const referralSchema = z.object({ courierId: z.uuid(), referrerId: z.uuid(), friendName: z.string().trim().min(2).max(80) });
+const issueSchema = z.string().trim().min(3).max(140);
 const orderIdsSchema = z.array(z.uuid()).min(1).max(MAX_STOPS);
 
 @Injectable()
@@ -56,10 +57,10 @@ export class DeliveryService {
     const settings = await this.store.settings();
     const earned = (statuses: string[]) =>
       run.orders
-        .filter(({ status }) => statuses.includes(status))
+        .filter(({ status, deliveryIssue }) => statuses.includes(status) && (status === 'completed' || !deliveryIssue))
         .reduce((sum, order) => sum + feeShare(settings, order.deliveryFeeCents), 0);
     const fuelCents = fuelCost(settings, run.distanceMeters);
-    if (!run.orders.some(({ status }) => OPEN.includes(status))) {
+    if (!run.orders.some(({ status, deliveryIssue }) => OPEN.includes(status) && !deliveryIssue)) {
       await this.prisma.deliveryRun.update({
         where: { id: run.id },
         data: { finishedAt: new Date(), feeShareCents: earned(['completed']), fuelCents },
@@ -176,6 +177,16 @@ export class DeliveryService {
       }
     });
     return sorted.map((order) => order.id);
+  }
+
+  async reportIssue(courierId: string, orderId: string, reason: string) {
+    const id = parse(orderIdSchema, orderId);
+    const { count } = await this.prisma.order.updateMany({
+      where: { id, status: 'out_for_delivery', run: { courierId, finishedAt: null } },
+      data: { deliveryIssue: parse(issueSchema, reason) },
+    });
+    if (count === 0) throw new NotFoundException('Delivery not found');
+    await this.activeRun(courierId);
   }
 
   async deliver(courierId: string, orderId: string, code: string, paymentMethod: string | null) {
