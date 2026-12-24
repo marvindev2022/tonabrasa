@@ -90,7 +90,7 @@ export const AdminLayout = ({ role }: { role: Role }) => {
     sell: <SellPage onOpenCash={() => setView('cash')} />,
     cash: <CashPage />,
     orders: <OrdersPage orders={orders} onChange={setOrders} canSkipCode={role === 'store_admin'} />,
-    sales: <SalesPage orders={orders} />,
+    sales: <SalesPage />,
     sold: <ProductsSoldPage />,
     stock: <StockPage />,
     catalog: <CatalogPage />,

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { AddressForm } from '../address-form';
 import { Address, AddressInput, deleteAddress, fetchAddresses, saveAddress } from '../../features/account-api';
 import { useAction } from '../../features/use-action';
+import { confirmDialog } from '../../features/dialogs';
 
 export const AddressesSection = () => {
   const [addresses, setAddresses] = useState<Address[] | null>(null);
@@ -18,8 +19,8 @@ export const AddressesSection = () => {
     if (saved) setEditing(null);
   };
 
-  const remove = (address: Address) => {
-    if (!window.confirm(`Excluir o endereço ${address.label}?`)) return;
+  const remove = async (address: Address) => {
+    if (!(await confirmDialog(`Excluir o endereço ${address.label}?`, 'Excluir'))) return;
     void run(async () => setAddresses(await deleteAddress(address.id)), 'Endereço excluído.');
   };
 

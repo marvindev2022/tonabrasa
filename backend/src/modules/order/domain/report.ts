@@ -43,6 +43,8 @@ const isSold = (order: StoreOrder) =>
 export const salesOf = (orders: StoreOrder[], days: number, now = new Date()) =>
   inPeriod(orders, calendarOf(days, now)).filter(isSold);
 
+const COMBO_CONTENTS = / \(\d+× .*\)$/;
+
 export const buildReport = (orders: StoreOrder[], days: number, now = new Date()) => {
   const calendar = calendarOf(days, now);
   const inRange = inPeriod(orders, calendar);
@@ -67,7 +69,7 @@ export const buildReport = (orders: StoreOrder[], days: number, now = new Date()
     const district = order.address?.split(' · ')[1];
     if (district) add(neighborhoods, district, 1, order.totalCents);
     for (const item of order.items) {
-      add(products, item.productName, item.quantity, item.quantity * item.unitPriceCents);
+      add(products, item.productName.replace(COMBO_CONTENTS, ''), item.quantity, item.quantity * item.unitPriceCents);
     }
   }
 

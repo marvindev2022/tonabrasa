@@ -7,6 +7,7 @@ import { useAction } from '../../../store-web/src/features/use-action';
 import { Cash, closeCash, fetchCash, openCash } from '../features/cash-api';
 import { paymentLabels } from '../features/orders-api';
 import { toCents } from '../features/price';
+import { confirmDialog } from '../../../store-web/src/features/dialogs';
 
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -27,11 +28,11 @@ export const CashPage = () => {
   if (!cash) return <Skeleton />;
   const { current, history, counter, online } = cash;
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const cents = toCents(String(new FormData(form).get('amount')));
-    if (current && !window.confirm(`Fechar o caixa com ${formatMoney(cents)} contados?`)) return;
+    if (current && !(await confirmDialog(`Fechar o caixa com ${formatMoney(cents)} contados?`, 'Fechar caixa'))) return;
     void run(
       async () => {
         await (current ? closeCash(cents) : openCash(cents));

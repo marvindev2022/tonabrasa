@@ -6,6 +6,7 @@ import { LoyaltyCard } from '../loyalty-card';
 import { OrderCard } from '../order-card';
 import { cancelOrder, fetchLoyalty, fetchOrders, Loyalty, Order, orderAgain, rateOrder } from '../../features/orders-api';
 import { useAction } from '../../features/use-action';
+import { confirmDialog } from '../../features/dialogs';
 
 const REFRESH_MS = 5000;
 
@@ -31,8 +32,8 @@ export const OrdersSection = () => {
       await enablePush().finally(() => setAskPush(canAskForPush()));
     }, 'Notificações ativadas.');
 
-  const cancel = (order: Order) => {
-    if (!window.confirm(`Cancelar o pedido ${order.number}?`)) return;
+  const cancel = async (order: Order) => {
+    if (!(await confirmDialog(`Cancelar o pedido ${order.number}?`, 'Sim, cancelar o pedido'))) return;
     void run(async () => setOrders(await cancelOrder(order.id)), 'Pedido cancelado.');
   };
 

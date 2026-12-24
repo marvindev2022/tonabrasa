@@ -15,6 +15,7 @@ import {
   uploadPhoto,
 } from '../features/catalog-api';
 import { useCatalog } from '../features/use-catalog';
+import { confirmDialog, promptDialog } from '../../../store-web/src/features/dialogs';
 
 interface Editing {
   categoryId: string;
@@ -33,19 +34,19 @@ export const CatalogPage = () => {
     if (saved) setEditing(null);
   };
 
-  const remove = (product: Product) => {
-    if (window.confirm(`Remover ${product.name} do cardápio? Não dá para desfazer.`)) {
+  const remove = async (product: Product) => {
+    if (await confirmDialog(`Remover ${product.name} do cardápio? Não dá para desfazer.`, 'Remover')) {
       void change(() => deleteProduct(product.id));
     }
   };
 
-  const addSection = () => {
-    const name = window.prompt('Nome da nova seção')?.trim();
+  const addSection = async () => {
+    const name = await promptDialog('Nome da nova seção');
     if (name) void change(() => createCategory(name));
   };
 
-  const rename = (category: Category) => {
-    const name = window.prompt('Novo nome da seção', category.name)?.trim();
+  const rename = async (category: Category) => {
+    const name = await promptDialog('Novo nome da seção', category.name);
     if (name) void change(() => updateCategory(category.id, { name }));
   };
 

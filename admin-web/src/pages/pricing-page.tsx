@@ -5,6 +5,7 @@ import { PriceRow } from '../components/price-row';
 import { updateProduct } from '../features/catalog-api';
 import { costOf, defaultTargetOf, healthLabels, healthOf, metricsOf, priceFixes } from '../features/pricing';
 import { useCatalog } from '../features/use-catalog';
+import { confirmDialog } from '../../../store-web/src/features/dialogs';
 
 const targetKey = (categoryId: string) => `targetCmv:${categoryId}`;
 
@@ -32,9 +33,9 @@ export const PricingPage = () => {
 
   const fixes = priceFixes(catalog.products, targetOf);
 
-  const applyFixes = () => {
+  const applyFixes = async () => {
     const list = fixes.map(({ name, fromCents, priceCents }) => `${name}: ${formatMoney(fromCents)} → ${formatMoney(priceCents)}`);
-    if (!window.confirm(`Mudar estes preços?\n\n${list.join('\n')}`)) return;
+    if (!(await confirmDialog(`Mudar estes preços?\n\n${list.join('\n')}`, 'Mudar preços'))) return;
     void change(async () => {
       for (const { id, priceCents } of fixes) await updateProduct(id, { priceCents });
     });

@@ -7,6 +7,7 @@ import { OrderTile } from '../components/order-tile';
 import { StoreOrderCard } from '../components/store-order';
 import { Column, columns, needsDetails, ordersIn, statusFor } from '../features/order-board';
 import { advanceOrder, Completion, StoreOrder } from '../features/orders-api';
+import { confirmDialog } from '../../../store-web/src/features/dialogs';
 
 interface OrdersPageProps {
   orders: StoreOrder[] | null;
@@ -20,9 +21,9 @@ export const OrdersPage = ({ orders, onChange, canSkipCode }: OrdersPageProps) =
   const { pending, run } = useAction();
   const open = orders?.find((order) => order.id === openId);
 
-  const advance = (order: StoreOrder, status: string, completion: Completion) => {
-    if (status === 'cancelled' && !window.confirm(`Recusar o pedido ${order.number}?`)) return;
-    if (completion.withoutCode && !window.confirm(`Concluir o pedido ${order.number} sem o código do cliente?`)) return;
+  const advance = async (order: StoreOrder, status: string, completion: Completion) => {
+    if (status === 'cancelled' && !(await confirmDialog(`Recusar o pedido ${order.number}?`, 'Recusar pedido'))) return;
+    if (completion.withoutCode && !(await confirmDialog(`Concluir o pedido ${order.number} sem o código do cliente?`, 'Concluir'))) return;
     void run(async () => {
       try {
         onChange(await advanceOrder(order.id, status, completion));

@@ -3,6 +3,7 @@ import { Field } from '../field';
 import { changePassword, deleteAccount, signOutEverywhere } from '../../features/account-api';
 import { forgetSession } from '../../features/session';
 import { useAction } from '../../features/use-action';
+import { confirmDialog } from '../../features/dialogs';
 
 export const SecuritySection = () => {
   const password = useAction();
@@ -30,10 +31,10 @@ export const SecuritySection = () => {
       forgetSession();
     });
 
-  const remove = (event: FormEvent<HTMLFormElement>) => {
+  const remove = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const typed = String(new FormData(event.currentTarget).get('password'));
-    if (!window.confirm('Excluir a conta apaga seus dados, endereços e carrinho. Não dá para desfazer.')) return;
+    if (!(await confirmDialog('Excluir a conta apaga seus dados, endereços e carrinho. Não dá para desfazer.', 'Excluir conta'))) return;
     void removal.run(async () => {
       await deleteAccount(typed);
       forgetSession();
