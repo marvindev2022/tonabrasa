@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { formatMoney } from '../../../store-web/src/features/money';
-import { Product, Purchase } from '../features/catalog-api';
+import { ComboItem, Product, Purchase } from '../features/catalog-api';
 import { fromCents, toCents } from '../features/price';
-import { healthLabels, healthOf, metricsOf, isComposed, portionCost, purchaseOf, suggestedPrice, yieldOf } from '../features/pricing';
+import { costOf, healthLabels, healthOf, isComposed, itemsOf, metricsOf, partsOf, portionCost, purchaseOf, suggestedPrice, validItems, yieldOf } from '../features/pricing';
 
 const units = {
   un: { label: 'un', portion: 'un', size: 1 },
@@ -14,13 +14,13 @@ const units = {
 interface PriceRowProps {
   product: Product;
   costCents: number | null;
-  composition: string[];
+  products: Product[];
   targetCmv: number;
   pending: boolean;
-  onSave: (changes: Partial<Purchase> & { priceCents: number; costCents?: number | null }) => void;
+  onSave: (changes: Partial<Purchase> & { priceCents: number; costCents?: number | null; comboItems?: ComboItem[] }) => void;
 }
 
-export const PriceRow = ({ product, costCents, composition, targetCmv, pending, onSave }: PriceRowProps) => {
+export const PriceRow = ({ product, costCents, products, targetCmv, pending, onSave }: PriceRowProps) => {
   const saved = purchaseOf(product, costCents);
   const [unit, setUnit] = useState(saved.purchaseUnit);
   const [paid, setPaid] = useState(fromCents(saved.purchaseCents));
@@ -29,7 +29,12 @@ export const PriceRow = ({ product, costCents, composition, targetCmv, pending, 
   const [price, setPrice] = useState(fromCents(product.priceCents));
   const purchase = { purchaseUnit: unit, purchaseCents: paid ? toCents(paid) : null, portionSize: unit === 'un' ? 1 : portion, packSize: unit === 'pct' ? pack : 1 };
   const composed = isComposed(product);
-  const typedCost = composed ? costCents : portionCost(purchase);
+  const parts = partsOf(product, products);
+  const [amounts, setAmounts] = useState(() => parts.map(({ amount }) => amount));
+  const items = itemsOf(parts, amounts);
+  const itemsValid = validItems(items);
+  const itemsChanged = parts.some(({ amount }, index) => amounts[index] !== amount);
+  const typedCost = !composed ? portionCost(purchase) : itemsValid ? costOf({ ...product, comboItems: items }, products) : null;
   const typedPrice = toCents(price);
   const metrics = typedCost !== null && typedPrice > 0 ? metricsOf(typedPrice, typedCost) : null;
   const suggestion = typedCost ? suggestedPrice(typedCost, targetCmv) : null;
@@ -39,7 +44,7 @@ export const PriceRow = ({ product, costCents, composition, targetCmv, pending, 
     purchase.purchaseCents !== saved.purchaseCents ||
     purchase.portionSize !== saved.portionSize ||
     purchase.packSize !== saved.packSize;
-  const changed = typedPrice !== product.priceCents || (!composed && purchaseChanged);
+  const changed = typedPrice !== product.priceCents || (composed ? itemsChanged : purchaseChanged);
 
   const changeUnit = (next: Purchase['purchaseUnit']) => {
     setUnit(next);
@@ -51,9 +56,21 @@ export const PriceRow = ({ product, costCents, composition, targetCmv, pending, 
       <th scope="row">{product.name}</th>
       {composed ? (
         <td colSpan={3}>
-          {composition.map((part) => (
-            <div key={part}>{part}</div>
+          {parts.map((part, index) => (
+            <div key={part.productId}>
+              <input
+                type="number"
+                min={part.step}
+                max={part.step * 50}
+                step={part.step}
+                aria-label={`Quantidade de ${part.name} em ${product.name}`}
+                value={amounts[index] || ''}
+                onChange={(event) => setAmounts(amounts.map((amount, position) => (position === index ? Number(event.target.value) : amount)))}
+              />{' '}
+              {part.unit} {part.name}: {part.costCents === null ? 'sem custo' : formatMoney((part.costCents * amounts[index]) / part.step)}
+            </div>
           ))}
+          {!itemsValid && <p className="error">Carnes vão de 100 em 100 g, até 5.000 g.</p>}
         </td>
       ) : (
         <>
@@ -112,8 +129,8 @@ export const PriceRow = ({ product, costCents, composition, targetCmv, pending, 
           <button
             type="button"
             className="link"
-            disabled={pending || !(typedPrice > 0) || !(purchase.portionSize > 0) || !(purchase.packSize > 0)}
-            onClick={() => onSave(composed ? { priceCents: typedPrice } : { ...purchase, priceCents: typedPrice, costCents: typedCost })}
+            disabled={pending || !(typedPrice > 0) || (composed && !itemsValid) || !(purchase.portionSize > 0) || !(purchase.packSize > 0)}
+            onClick={() => onSave(composed ? { priceCents: typedPrice, comboItems: items } : { ...purchase, priceCents: typedPrice, costCents: typedCost })}
           >
             Salvar
           </button>

@@ -1,4 +1,3 @@
-import { formatMoney } from '../../../store-web/src/features/money';
 import { Product, Purchase } from './catalog-api';
 
 export const metricsOf = (priceCents: number, costCents: number) => ({
@@ -67,11 +66,16 @@ export const priceFixes = (products: Product[], targetOf: (categoryId: string) =
 
 export const isComposed = (product: Product): boolean => product.costCents === null && product.comboItems.length > 0;
 
-export const compositionOf = (product: Product, products: Product[]): string[] =>
+export const partsOf = (product: Product, products: Product[]) =>
   product.comboItems.map(({ productId, quantity }) => {
     const part = products.find(({ id }) => id === productId);
-    const [, name, grams] = /^(.+) · (\d+) g$/.exec(part?.name ?? '') ?? [];
-    const label = grams ? `${quantity * Number(grams)} g de ${name}` : `${quantity}× ${part?.name}`;
-    const cost = part?.costCents ?? null;
-    return `${label}: ${cost === null ? 'sem custo' : formatMoney(cost * quantity)}`;
+    const [, name = part?.name ?? '', grams] = /^(.+) · (\d+) g$/.exec(part?.name ?? '') ?? [];
+    const step = grams ? Number(grams) : 1;
+    return { productId, name, step, unit: grams ? 'g' : '×', amount: quantity * step, costCents: part?.costCents ?? null };
   });
+
+export const itemsOf = (parts: { productId: string; step: number }[], amounts: number[]) =>
+  parts.map(({ productId, step }, index) => ({ productId, quantity: amounts[index] / step }));
+
+export const validItems = (items: { quantity: number }[]): boolean =>
+  items.every(({ quantity }) => Number.isInteger(quantity) && quantity >= 1 && quantity <= 50);
