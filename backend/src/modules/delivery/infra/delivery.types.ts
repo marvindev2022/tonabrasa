@@ -38,6 +38,9 @@ export class StopType {
   @Field(() => String, { nullable: true })
   pickupCode!: string | null;
 
+  @Field(() => String, { nullable: true })
+  deliveryIssue!: string | null;
+
   @Field(() => Int, { nullable: true })
   distanceMeters!: number | null;
 

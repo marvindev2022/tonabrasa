@@ -19,7 +19,7 @@ const serviceWith = (taken: boolean, mine: object | null = null) => {
   };
   const prisma = {
     deliveryRun: { findFirst: async () => null },
-    order: { findMany: async () => orders, findFirst: async () => mine },
+    order: { findMany: async () => orders, findFirst: async () => mine, updateMany: async () => ({ count: 0 }) },
     $transaction: async (work: (client: typeof tx) => Promise<void>) => work(tx),
   } as unknown as PrismaService;
   const store = { settings: async () => ({ location: '-22.65,-43.23' }) } as unknown as StoreService;
@@ -36,6 +36,10 @@ describe('delivery run', () => {
 
   it('refuses an order someone else already took', async () => {
     await expect(serviceWith(true).service.start('courier', [first])).rejects.toThrow('Order already taken');
+  });
+
+  it('only reports problems on orders of the courier own run', async () => {
+    await expect(serviceWith(false).service.reportIssue('courier', first, 'Cliente não atendeu')).rejects.toThrow('Delivery not found');
   });
 
   it('only delivers orders of the courier own run', async () => {

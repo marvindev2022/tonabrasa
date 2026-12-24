@@ -22,12 +22,13 @@ export interface StoreOrder extends Order {
   nextStatuses: string[];
   needsCode: boolean;
   needsPickupCode: boolean;
+  deliveryIssue: string | null;
   hasCourier: boolean;
   codeConfirmed: boolean;
 }
 
 const ORDER =
-  'id number fulfillment address status deliveryFeeCents discountCents payOnReceipt totalCents expiresAt createdAt channel paymentMethod customerName customerPhone nextStatuses needsCode needsPickupCode hasCourier codeConfirmed observation items { productId productName quantity unitPriceCents notes observation }';
+  'id number fulfillment address status deliveryFeeCents discountCents payOnReceipt totalCents expiresAt createdAt channel paymentMethod customerName customerPhone nextStatuses needsCode needsPickupCode hasCourier deliveryIssue codeConfirmed observation items { productId productName quantity unitPriceCents notes observation }';
 
 export const fetchStoreOrders = async () =>
   (await request<{ storeOrders: StoreOrder[] }>(`{ storeOrders { ${ORDER} } }`)).storeOrders;

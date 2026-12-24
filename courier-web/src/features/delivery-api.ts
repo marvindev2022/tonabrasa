@@ -13,6 +13,7 @@ export interface Stop {
   totalCents: number;
   payOnReceipt: boolean;
   pickupCode: string | null;
+  deliveryIssue: string | null;
   distanceMeters: number | null;
   durationSeconds: number | null;
   earningCents: number;
@@ -30,7 +31,7 @@ export interface Run {
   orders: Stop[];
 }
 
-const STOP = 'id number status customerName customerPhone address observation latitude longitude totalCents payOnReceipt pickupCode distanceMeters durationSeconds earningCents fuelCents';
+const STOP = 'id number status customerName customerPhone address observation latitude longitude totalCents payOnReceipt pickupCode deliveryIssue distanceMeters durationSeconds earningCents fuelCents';
 
 export interface Deliveries {
   waitingDeliveries: Stop[];
@@ -51,6 +52,9 @@ export const deliverOrder = (id: string, code: string, paymentMethod: string | n
     'mutation ($id: ID!, $code: String!, $paymentMethod: String) { deliverOrder(id: $id, code: $code, paymentMethod: $paymentMethod) }',
     { id, code, paymentMethod },
   );
+
+export const reportDeliveryIssue = (id: string, reason: string) =>
+  request('mutation ($id: ID!, $reason: String!) { reportDeliveryIssue(id: $id, reason: $reason) }', { id, reason });
 
 export interface FinishedRun {
   id: string;
