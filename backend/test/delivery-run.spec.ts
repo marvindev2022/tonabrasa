@@ -42,6 +42,17 @@ describe('delivery run', () => {
     await expect(serviceWith(false).service.reportIssue('courier', first, 'Cliente não atendeu')).rejects.toThrow('Delivery not found');
   });
 
+  it('hides the customer and the location until the courier accepts', async () => {
+    const offered = { ...orders[0], customerName: 'Ana', customerPhone: '21999999999', address: 'Rua A, 1  · Figueira · Caxias/RJ · 25000000', pickupCode: '1234', deliveryFeeCents: 700 };
+    const prisma = { order: { findMany: async () => [offered] } } as unknown as PrismaService;
+    const store = { settings: async () => ({ courierPercent: 60, fuelPriceCents: 620, kmPerLiter: 40 }) } as unknown as StoreService;
+    const service = new DeliveryService(prisma, {} as OrderService, store, {} as RouteMap);
+
+    await expect(service.waiting()).resolves.toMatchObject([
+      { customerName: '', customerPhone: '', address: 'Figueira', latitude: null, longitude: null, pickupCode: null },
+    ]);
+  });
+
   it('only delivers orders of the courier own run', async () => {
     const { service, advance } = serviceWith(false);
     await expect(service.deliver('courier', first, '1234', null)).rejects.toThrow('Delivery not found');

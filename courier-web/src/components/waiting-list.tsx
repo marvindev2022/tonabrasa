@@ -27,7 +27,7 @@ export const WaitingList = ({ stops, onStart }: { stops: Stop[]; onStart: () => 
   return (
     <>
       <p className="muted">Nova entrega. Desmarque o que não vai nesta saída.</p>
-      {stops.map(({ id, number, customerName, address, earningCents, fuelCents, distanceMeters, durationSeconds }) => (
+      {stops.map(({ id, number, address, earningCents, fuelCents, distanceMeters, durationSeconds }) => (
         <label className="panel stop-choice" key={id}>
           <input type="checkbox" checked={selected.includes(id)} onChange={() => toggle(id)} />
           <span>
@@ -36,9 +36,7 @@ export const WaitingList = ({ stops, onStart }: { stops: Stop[]; onStart: () => 
               {formatMoney(earningCents)} da taxa + {formatMoney(fuelCents)} de combustível
             </span>
             <span>{trip(distanceMeters, durationSeconds)}</span>
-            <strong>
-              #{number} · {customerName}
-            </strong>
+            <strong>#{number}</strong>
             <span className="muted">{address}</span>
           </span>
         </label>
