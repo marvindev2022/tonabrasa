@@ -32,3 +32,40 @@ const messages: Record<string, string> = {
 
 export const messageFor = (number: number, status: string) =>
   messages[status] ? { title: `Pedido ${number}`, body: messages[status], tag: `order-${number}` } : null;
+
+export type Actor = 'customer' | 'courier' | 'store';
+
+export type Channel = 'customer' | 'store' | 'courier';
+
+interface AlertedOrder {
+  id: string;
+  number: number;
+  userId: string;
+  channel: string;
+  fulfillment: string;
+  runId: string | null;
+  deliveryIssue: string | null;
+  run: { courierId: string } | null;
+}
+
+export const alertsFor = (order: AlertedOrder, event: string, by: Actor) => {
+  if (order.channel !== 'online') return [];
+  const alert = (audience: string, body: string) => ({ audience, orderId: order.id, title: `Pedido ${order.number}`, body });
+  const customer = by !== 'customer' && messages[event] ? [alert(order.userId, messages[event])] : [];
+  const store = [
+    event === 'new' && 'Pedido novo.',
+    event === 'cancelled' && by === 'customer' && 'O cliente cancelou o pedido.',
+    event === 'issue' && `Motoboy não entregou: ${order.deliveryIssue}`,
+    event === 'completed' && by === 'courier' && 'Entregue pelo motoboy.',
+  ].flatMap((body) => (body ? [alert('store', body)] : []));
+  const offered = event === 'ready' && order.fulfillment === 'delivery' && !order.runId ? [alert('courier', 'Pronto para pegar na loja.')] : [];
+  const dropped = event === 'cancelled' && order.run ? [alert(order.run.courierId, 'Cancelado. Não precisa entregar.')] : [];
+  return [...customer, ...store, ...offered, ...dropped];
+};
+
+export const audiencesFor = (channel: string, role: unknown, userId: string): string[] | null => {
+  if (channel === 'customer') return [userId];
+  if (channel === 'store') return role === 'store_admin' || role === 'store_staff' ? ['store'] : null;
+  if (channel === 'courier') return role === 'courier' || role === 'store_admin' ? ['courier', userId] : null;
+  return null;
+};

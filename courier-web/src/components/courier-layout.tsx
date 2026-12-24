@@ -1,5 +1,6 @@
 import { ChartColumn, History, LogOut, LucideIcon, Bike, Star, Wallet } from 'lucide-react';
 import { ReactNode, useState } from 'react';
+import { NotificationBell } from '../../../store-web/src/components/notification-bell';
 import { signOut } from '../../../store-web/src/features/session';
 import { DeliveriesPage } from '../pages/deliveries-page';
 import { EarningsPage } from '../pages/earnings-page';
@@ -45,6 +46,7 @@ export const CourierLayout = () => {
           </button>
         </div>
       </aside>
+      <NotificationBell channel="courier" onOpen={() => setView('deliveries')} />
       <main className="content">
         <h1>{views[view].label}</h1>
         {views[view].page}

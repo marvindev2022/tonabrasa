@@ -20,6 +20,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { NotificationBell } from '../../../store-web/src/components/notification-bell';
 import { Skeleton } from '../../../store-web/src/components/skeleton';
 import { lazy, Suspense, useState } from 'react';
 import { Role } from '../features/role';
@@ -154,6 +155,7 @@ export const AdminLayout = ({ role }: { role: Role }) => {
           </button>
         </div>
       </aside>
+      <NotificationBell channel="store" onOpen={() => setView('orders')} />
       <main className="content">
         <h1>{views[view].label}</h1>
         {pages[view]}

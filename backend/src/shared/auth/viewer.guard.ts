@@ -12,6 +12,10 @@ export const ViewerId = createParamDecorator(
   (_data: unknown, context: ExecutionContext) => requestOf(context).viewerId,
 );
 
+export const ViewerRole = createParamDecorator(
+  (_data: unknown, context: ExecutionContext) => requestOf(context).viewerRole,
+);
+
 @Injectable()
 export class ViewerGuard extends TokenGuard {
   constructor(config: ConfigService<Env, true>) {
@@ -30,6 +34,7 @@ export class ViewerGuard extends TokenGuard {
       throw new ForbiddenException('Customers only');
     }
     request.viewerId = viewer.id;
+    request.viewerRole = viewer.role;
     return true;
   }
 }

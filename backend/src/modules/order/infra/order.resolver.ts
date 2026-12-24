@@ -1,5 +1,6 @@
 import { UseGuards } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { OrderNotifications } from '../../notification/infra/order-notifications.js';
 import { ViewerGuard, ViewerId } from '../../../shared/auth/viewer.guard.js';
 import { StoreService } from '../../store/app/store.service.js';
 import { CardPaymentService } from '../app/card-payment.service.js';
@@ -13,6 +14,7 @@ export class OrderResolver {
     private readonly service: OrderService,
     private readonly store: StoreService,
     private readonly cards: CardPaymentService,
+    private readonly notifications: OrderNotifications,
   ) {}
 
   @ResolveField(() => String, { nullable: true })
@@ -51,8 +53,10 @@ export class OrderResolver {
   }
 
   @Mutation(() => OrderType)
-  placeOrder(@Args('input') input: PlaceOrderInput, @ViewerId() viewerId: string | null) {
-    return this.service.place(input, viewerId);
+  async placeOrder(@Args('input') input: PlaceOrderInput, @ViewerId() viewerId: string | null) {
+    const order = await this.service.place(input, viewerId);
+    this.notifications.statusChanged({ orderId: order.id, status: 'new', by: 'customer' });
+    return order;
   }
 
   @Mutation(() => [OrderType])
@@ -65,7 +69,9 @@ export class OrderResolver {
   }
 
   @Mutation(() => [OrderType])
-  cancelOrder(@Args('id', { type: () => ID }) id: string, @ViewerId() viewerId: string | null) {
-    return this.service.cancel(id, viewerId);
+  async cancelOrder(@Args('id', { type: () => ID }) id: string, @ViewerId() viewerId: string | null) {
+    const orders = await this.service.cancel(id, viewerId);
+    this.notifications.statusChanged({ orderId: id, status: 'cancelled', by: 'customer' });
+    return orders;
   }
 }
