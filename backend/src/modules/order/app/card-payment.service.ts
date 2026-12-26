@@ -44,11 +44,13 @@ export class CardPaymentService {
     if (!this.stripe || !secret) throw new ConflictException('Card payment unavailable');
     const event = this.stripe.webhooks.constructEvent(payload, signature, secret);
     if (event.type !== 'checkout.session.completed' || event.data.object.payment_status !== 'paid') return;
-    const { id, metadata, payment_intent: intent } = event.data.object;
+    const { id, metadata, payment_intent: intent, amount_total: amountTotal, currency } = event.data.object;
     const orderId = metadata?.orderId;
-    if (!orderId || (await this.orders.confirmCardPayment(orderId, String(intent)))) return;
+    if (!orderId) return;
     const order = await this.orders.find(orderId);
-    if (order && order.status !== 'cancelled' && order.paymentMethod === 'credit') return;
+    const paidInFull = order?.totalCents === amountTotal && currency === 'brl';
+    if (paidInFull && (await this.orders.confirmCardPayment(orderId, String(intent)))) return;
+    if (paidInFull && order && order.status !== 'cancelled' && order.paymentMethod === 'credit') return;
     await this.stripe.refunds.create({ payment_intent: String(intent) }, { idempotencyKey: `refund-${id}` });
   }
 
