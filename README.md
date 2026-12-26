@@ -4,7 +4,7 @@
 
 # Tô na Brasa
 
-Pedidos para lojas de comida: site para o cliente, painel de gestão e login próprio. A primeira loja é uma churrascaria de espetos.
+Pedidos para lojas de comida: site para o cliente, painel de gestão, app do entregador e login próprio. A primeira loja é uma churrascaria de espetos.
 
 ## O problema
 
@@ -19,7 +19,7 @@ A loja pequena de comida costuma escolher entre pagar porcentagem por venda em u
 
 ## O que faz
 
-**Cliente:** cardápio ao vivo, carrinho, retirada ou entrega, pagamento na hora de receber, acompanhamento por status com notificação do navegador, código de confirmação na entrega, programa de fidelidade, combos e cortes vendidos por peso.
+**Cliente:** cardápio ao vivo, carrinho, retirada ou entrega, pagamento na hora de receber ou com cartão pela Stripe (opcional), acompanhamento por status com notificação do navegador, código de confirmação na entrega, programa de fidelidade, combos e cortes vendidos por peso.
 
 **Loja:** quadro de pedidos com arrastar e soltar, venda de balcão, caixa, estoque, cardápio, promoções, custos e preço de venda, relatórios e perfis de administrador e funcionário.
 
@@ -31,6 +31,8 @@ flowchart LR
   admin[admin-web] --> api
   site --> login[auth-web]
   admin --> login
+  courier[courier-web] --> api
+  courier --> login
   login --> auth[auth · REST]
   api --> db[(PostgreSQL)]
   auth --> db
@@ -45,6 +47,7 @@ flowchart LR
 | `store-web` | Site do cliente (React, Vite) | 5000 |
 | `admin-web` | Painel da loja | 5174 |
 | `auth-web` | Telas de login | 5175 |
+| `courier-web` | App do entregador | 5176 |
 
 O backend separa `domain` (regras sem framework), `app` (casos de uso) e `infra` (GraphQL, banco, filas).
 
@@ -68,7 +71,7 @@ cp .env.example .env          # defina POSTGRES_PASSWORD
 docker compose up -d --wait
 ```
 
-Depois siga, nesta ordem, [auth](auth/README.md) (chaves, banco e criação da loja e do administrador) e [backend](backend/README.md) (banco e cardápio de exemplo). Em `store-web`, `admin-web` e `auth-web`: `npm ci && npm run dev`. `admin-web` usa as dependências de `store-web`.
+Depois siga, nesta ordem, [auth](auth/README.md) (chaves, banco e criação da loja e do administrador) e [backend](backend/README.md) (banco e cardápio de exemplo). Em `store-web`, `admin-web`, `auth-web` e `courier-web`: `npm ci && npm run dev`. `admin-web` usa as dependências de `store-web`.
 
 ## Testes
 
@@ -99,7 +102,7 @@ Teto observado: cerca de 400 cardápios e 30 pedidos por segundo, sem erros.
 
 ## Limites atuais
 
-- Sem pagamento online integrado.
+- Pagamento com cartão só aparece com as chaves da Stripe configuradas no backend (`STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET`); usado em modo de teste.
 - O andamento do pedido é atualizado por consulta periódica; só a abertura e o fechamento da loja chegam na hora, por subscription.
 - Sem testes de navegador no repositório.
 - Uma loja por instalação do backend; ainda não publicado.
