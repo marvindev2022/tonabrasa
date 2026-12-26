@@ -6,9 +6,9 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { Prisma } from '../../../generated/prisma/client.js';
 import { businessDay, restockDaily } from '../../../shared/database/daily-stock.js';
 import { logStock } from '../../../shared/database/stock-log.js';
-import { couponDiscount } from '../../coupon/domain/coupon.js';
 import { findUsableCoupon } from '../../coupon/infra/usable-coupon.js';
 import { loyaltyOf } from '../domain/loyalty.js';
+import { discountOf, loyaltyDiscountOf, subtotalOf, totalOf } from '../domain/pricing.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { contentsOf, costOf, effectivePrice } from '../../catalog/domain/product.js';
 import { OrderRepository } from '../app/order.repository.js';
@@ -185,12 +185,9 @@ export class PrismaOrderRepository extends OrderRepository {
       });
       const reserved = await this.takeStock(tx, lines, adminId);
       const items = lines.map(toOrderItem);
-      const subtotalCents = items.reduce(
-        (sum, item) => sum + item.unitPriceCents * item.quantity,
-        0,
-      );
+      const subtotalCents = subtotalOf(items);
       const discountCents = await this.counterDiscount(tx, sale.customerPhone, subtotalCents);
-      const totalCents = subtotalCents - discountCents;
+      const totalCents = totalOf(subtotalCents, 0, discountCents);
       if (totalCents !== sale.expectedTotalCents) throw new ConflictException('Price changed');
       return tx.order.create({
         data: {
@@ -224,7 +221,7 @@ export class PrismaOrderRepository extends OrderRepository {
     if (!phone) return 0;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${phone}))`;
     const { rewardCents } = await this.loyaltyIn(tx, { customerPhone: phone, channel: 'counter' });
-    return Math.min(rewardCents, subtotalCents);
+    return loyaltyDiscountOf(rewardCents, subtotalCents);
   }
 
   confirmCardPayment(orderId: string, paymentIntent: string): Promise<boolean> {
@@ -303,12 +300,8 @@ export class PrismaOrderRepository extends OrderRepository {
     code: string | null | undefined,
   ) {
     const { rewardCents } = await this.loyaltyIn(tx, { userId, channel: 'online' });
-    const loyaltyCents = Math.min(rewardCents, subtotalCents);
     const coupon = code ? await findUsableCoupon(tx, code, userId) : null;
-    const couponCents = coupon ? couponDiscount(subtotalCents, coupon.percent) : 0;
-    return coupon && couponCents > loyaltyCents
-      ? { discountCents: couponCents, couponCode: coupon.code }
-      : { discountCents: loyaltyCents, couponCode: null };
+    return discountOf(subtotalCents, rewardCents, coupon);
   }
 
   private async reserve(
@@ -342,10 +335,10 @@ export class PrismaOrderRepository extends OrderRepository {
     const items = cart.items.map(toOrderItem);
 
     const delivery = input.fulfillment === 'delivery' ? await this.quote(tx, userId, input) : null;
-    const subtotalCents = items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
+    const subtotalCents = subtotalOf(items);
     const deliveryFeeCents = delivery?.feeCents ?? 0;
     const { discountCents, couponCode } = await this.discount(tx, userId, subtotalCents, input.couponCode);
-    const totalCents = subtotalCents + deliveryFeeCents - discountCents;
+    const totalCents = totalOf(subtotalCents, deliveryFeeCents, discountCents);
     if (totalCents !== input.expectedTotalCents) throw new ConflictException('Price changed');
 
     await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
