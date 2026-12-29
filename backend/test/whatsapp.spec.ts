@@ -26,6 +26,10 @@ describe('whatsappFor', () => {
     expect(whatsappFor({ ...order, fulfillment: 'pickup' }, alerts, 'ready', afternoon)?.text).toContain('Pode vir buscar');
   });
 
+  it('tells why the order was cancelled', () => {
+    expect(whatsappFor({ ...order, cancelReason: 'Acabou a picanha' }, alerts, 'cancelled', afternoon)?.text).toContain('Motivo: Acabou a picanha');
+  });
+
   it('keeps a number that already has the country code', () => {
     expect(whatsappFor({ ...order, customerPhone: '+55 54 99999-0000' }, alerts, 'ready')?.phone).toBe('5554999990000');
   });

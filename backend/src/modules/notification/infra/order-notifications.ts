@@ -80,6 +80,7 @@ export class OrderNotifications implements OnModuleDestroy {
     const order = await this.prisma.order.findUnique({ where: { id: orderId }, include: { run: true } });
     const alerts = order ? alertsFor(order, status, by) : [];
     if (!alerts.length) return;
+    if (status === 'cancelled') await this.prisma.notification.deleteMany({ where: { orderId, audience: order!.userId } });
     await this.prisma.notification.createMany({ data: alerts });
     for (const alert of alerts) {
       await this.queue?.add('push', alert, { removeOnComplete: true, removeOnFail: { age: 3600 } });

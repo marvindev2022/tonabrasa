@@ -31,6 +31,7 @@ export interface Order {
   createdAt: string;
   items: { productId: string; productName: string; quantity: number; unitPriceCents: number; notes: string | null; observation: string | null }[];
   observation: string | null;
+  cancelReason: string | null;
   rating: number | null;
 }
 
@@ -47,7 +48,7 @@ export interface NewOrder {
 }
 
 const ORDER =
-  'rating pixCode cardAvailable deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
+  'cancelReason rating pixCode cardAvailable deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
 
 export const fetchDeliveryQuote = async (addressId: string) =>
   (

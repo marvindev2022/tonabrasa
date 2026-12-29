@@ -7,6 +7,7 @@ interface Recipient {
   number: number;
   fulfillment: string;
   deliveryCode: string | null;
+  cancelReason?: string | null;
 }
 
 interface Alert {
@@ -32,10 +33,11 @@ const firstName = (name: string): string => {
   return first && first[0].toUpperCase() + first.slice(1).toLowerCase();
 };
 
-const newsFor = ({ number, fulfillment, deliveryCode }: Recipient, status: string): string | null => {
+const newsFor = ({ number, fulfillment, deliveryCode, cancelReason }: Recipient, status: string): string | null => {
   const order = `seu pedido *#${number}*`;
   const pickup = fulfillment === 'pickup';
   const code = deliveryCode ? `\n\nSeu código de entrega é *${deliveryCode}*. Informe só quando o pedido estiver em mãos, combinado?` : '';
+  const reason = cancelReason ? `\nMotivo: ${cancelReason}` : '';
   const news: Record<string, string> = {
     paid: `Recebemos o pagamento do ${order}. Muito obrigado!`,
     preparing: `Boa notícia: ${order} já está na brasa 🔥\nAvisamos assim que ficar pronto.`,
@@ -44,7 +46,7 @@ const newsFor = ({ number, fulfillment, deliveryCode }: Recipient, status: strin
       : `${order[0].toUpperCase()}${order.slice(1)} ficou pronto e logo sai para entrega.`,
     out_for_delivery: `${order[0].toUpperCase()}${order.slice(1)} está saindo para entrega 🛵${code}`,
     completed: `${order[0].toUpperCase()}${order.slice(1)} foi ${pickup ? 'retirado' : 'entregue'}. Bom apetite, e obrigado por pedir com a gente!`,
-    cancelled: `Sentimos muito: ${order} foi cancelado. Se tiver qualquer dúvida, fale com a gente.`,
+    cancelled: `Sentimos muito: ${order} foi cancelado.${reason}\nSe tiver qualquer dúvida, fale com a gente.`,
   };
   return news[status] ?? null;
 };

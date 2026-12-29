@@ -25,6 +25,7 @@ export const OrderCard = ({ order, pending, onCancel, onOrderAgain, onRate }: Or
       {dateTime.format(new Date(order.createdAt))} ·{' '}
       {order.fulfillment === 'delivery' ? 'Entrega' : 'Retirada na loja'}
     </p>
+    {order.status === 'cancelled' && order.cancelReason && <p className="error">Cancelado pela loja: {order.cancelReason}</p>}
     <ul className="order-items">
       {order.items.map((item) => (
         <li className="line-row" key={item.productId}>
