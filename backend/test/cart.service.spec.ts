@@ -7,7 +7,7 @@ import {
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CartRepository } from '../src/modules/cart/app/cart.repository.js';
 import { CartService } from '../src/modules/cart/app/cart.service.js';
-import { CartProduct, StoredCart } from '../src/modules/cart/domain/cart.js';
+import { CartProduct, NewCartItem, StoredCart } from '../src/modules/cart/domain/cart.js';
 
 class InMemoryCartRepository extends CartRepository {
   readonly carts = new Map<string, StoredCart>();
@@ -44,6 +44,14 @@ class InMemoryCartRepository extends CartRepository {
 
   async sideNames() {
     return ['Arroz', 'Farofa'];
+  }
+
+  async sidesLimits(productIds: string[]) {
+    return new Map(productIds.filter((id) => this.products.has(id)).map((id) => [id, this.products.get(id)!.sidesIncluded]));
+  }
+
+  async replaceItems(cartId: string, items: NewCartItem[]) {
+    this.carts.get(cartId)!.items = items.map((item) => ({ ...item, product: this.products.get(item.productId)! }));
   }
 
   async saveItem(cartId: string, productId: string, quantity: number, changes: ItemChanges) {
@@ -164,5 +172,30 @@ describe('CartService', () => {
 
     expect(merged).toMatchObject({ id: saved.id, totalCents: 2700 });
     expect(repository.carts.size).toBe(1);
+  });
+
+  it('replaces the whole customer cart at once, only for a signed in customer', async () => {
+    const userId = randomUUID();
+    await service.setItem({ productId, quantity: 1 }, userId);
+
+    await service.replace([{ productId, quantity: 3, sides: ['Arroz'], observation: 'sem sal' }], userId);
+
+    expect(await service.claim(null, userId)).toMatchObject({
+      totalCents: 2700,
+      items: [{ quantity: 3, sides: ['Arroz'], observation: 'sem sal' }],
+    });
+    await expect(service.replace([{ productId, quantity: 1 }], null)).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('refuses a replacement with unknown products, repeated lines or extra sides', async () => {
+    const userId = randomUUID();
+    for (const lines of [
+      [{ productId: randomUUID(), quantity: 1 }],
+      [{ productId, quantity: 1 }, { productId, quantity: 2 }],
+      [{ productId, quantity: 1, sides: ['Arroz', 'Farofa'] }],
+    ]) {
+      await expect(service.replace(lines, userId)).rejects.toThrow(BadRequestException);
+    }
+    expect(repository.carts.size).toBe(0);
   });
 });

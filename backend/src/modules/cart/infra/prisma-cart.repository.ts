@@ -4,7 +4,7 @@ import { restockDaily } from '../../../shared/database/daily-stock.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { availabilityOf, effectivePrice } from '../../catalog/domain/product.js';
 import { CartRepository } from '../app/cart.repository.js';
-import { CartProduct, StoredCart } from '../domain/cart.js';
+import { CartProduct, NewCartItem, StoredCart } from '../domain/cart.js';
 
 const withParts = {
   include: {
@@ -99,6 +99,22 @@ export class PrismaCartRepository extends CartRepository {
       select: { name: true },
     });
     return products.map((product) => product.name);
+  }
+
+  async sidesLimits(productIds: string[]): Promise<Map<string, number>> {
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: productIds } },
+      select: { id: true, sidesIncluded: true },
+    });
+    return new Map(products.map(({ id, sidesIncluded }) => [id, sidesIncluded]));
+  }
+
+  async replaceItems(cartId: string, items: NewCartItem[]): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.cartItem.deleteMany({ where: { cartId } }),
+      this.prisma.cartItem.createMany({ data: items.map((item) => ({ cartId, ...item })) }),
+      this.touch(cartId),
+    ]);
   }
 
   async saveItem(

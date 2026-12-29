@@ -40,6 +40,21 @@ export class CartType {
 }
 
 @InputType()
+export class CartLineInput {
+  @Field(() => ID)
+  productId!: string;
+
+  @Field(() => Int)
+  quantity!: number;
+
+  @Field(() => [String], { nullable: true })
+  sides?: string[] | null;
+
+  @Field(() => String, { nullable: true })
+  observation?: string | null;
+}
+
+@InputType()
 export class SetCartItemInput {
   @Field(() => ID, { nullable: true })
   cartId?: string | null;
