@@ -1,0 +1,39 @@
+{
+  "id": "orderStatusWa001",
+  "name": "Order status to WhatsApp",
+  "active": false,
+  "settings": { "executionOrder": "v1", "saveDataSuccessExecution": "none" },
+  "nodes": [
+    {
+      "id": "receive",
+      "name": "Receive status",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "3a1f6c20-9d4e-4b7a-8c15-6e2b0f9a4d71",
+      "parameters": { "httpMethod": "POST", "path": "order-status", "authentication": "headerAuth", "options": {} },
+      "credentials": { "httpHeaderAuth": { "id": "backendToken0001", "name": "Backend token" } }
+    },
+    {
+      "id": "send",
+      "name": "Send WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution:8080/message/sendText/loja",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $json.body.phone, text: $json.body.text }) }}",
+        "options": {}
+      },
+      "credentials": { "httpHeaderAuth": { "id": "evolutionKey0001", "name": "Evolution API key" } }
+    }
+  ],
+  "connections": {
+    "Receive status": { "main": [[{ "node": "Send WhatsApp", "type": "main", "index": 0 }]] }
+  }
+}
