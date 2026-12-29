@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Cart, claimCart, fetchCart, fetchMenu, MenuCategory, setCartItem } from './api';
+import { PendingQuantities, withPending } from './optimistic-cart';
 import { isSignedIn } from './session';
 import { storage } from './storage';
 import { showToast } from './toast';
@@ -17,6 +18,8 @@ export const useStore = () => {
   const [menu, setMenu] = useState<MenuCategory[] | null>(null);
   const [cart, setCart] = useState<Cart | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingQuantities>({});
+  const wanted = useRef<PendingQuantities>({});
   const latest = useRef<Cart | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -64,15 +67,26 @@ export const useStore = () => {
   }, [refresh]);
 
   const changeQuantity = useCallback(
-    (productId: string, delta: number) =>
+    (productId: string, delta: number) => {
+      const current = wanted.current[productId] ?? latest.current?.items.find((item) => item.productId === productId)?.quantity ?? 0;
+      const quantity = Math.max(0, current + delta);
+      if (quantity === current) return;
+      wanted.current = { ...wanted.current, [productId]: quantity };
+      setPending(wanted.current);
       enqueue(async () => {
-        const current = latest.current?.items.find((item) => item.productId === productId);
-        const quantity = Math.max(0, (current?.quantity ?? 0) + delta);
-        if (!current && quantity === 0) return latest.current;
+        const saved = latest.current?.items.find((item) => item.productId === productId);
+        if (wanted.current[productId] !== quantity || (!saved && quantity === 0)) return latest.current;
         const updated = await setCartItem({ cartId: storage.cartId(), productId, quantity });
         storage.saveCartId(updated.id);
         return updated;
-      }),
+      });
+      queue.current = queue.current.then(() => {
+        if (wanted.current[productId] !== quantity) return;
+        const rest = Object.fromEntries(Object.entries(wanted.current).filter(([id]) => id !== productId));
+        wanted.current = rest;
+        setPending(rest);
+      });
+    },
     [enqueue],
   );
 
@@ -98,7 +112,7 @@ export const useStore = () => {
 
   const settled = useCallback(() => queue.current, []);
 
-  return { menu, cart, error, changeQuantity, chooseSides, observe, settled };
+  return { menu, cart: withPending(cart, menu, pending), error, changeQuantity, chooseSides, observe, settled };
 };
 
 export type Store = ReturnType<typeof useStore>;

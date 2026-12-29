@@ -22,8 +22,17 @@ export const NotificationBell = ({ channel, onOpen }: { channel: Channel; onOpen
   const [seen, setSeen] = useState(() => localStorage.getItem(seenKey) ?? '');
   const [open, setOpen] = useState(false);
   const { pending, run } = useAction();
+  const [pushOn, setPushOn] = useState(false);
   const unread = notices.filter(({ createdAt }) => createdAt > seen).length;
   const newest = notices[0]?.createdAt ?? '';
+
+  useEffect(() => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    enablePush(channel).then(
+      () => setPushOn(true),
+      () => undefined,
+    );
+  }, [channel]);
 
   useEffect(() => {
     const load = () =>
@@ -64,8 +73,8 @@ export const NotificationBell = ({ channel, onOpen }: { channel: Channel; onOpen
       </button>
       {open && (
         <div className="bell-panel">
-          {typeof Notification !== 'undefined' && (
-            <button type="button" className="link" disabled={pending} onClick={() => void run(() => enablePush(channel), 'Avisos ativados.')}>
+          {typeof Notification !== 'undefined' && !pushOn && (
+            <button type="button" className="link" disabled={pending} onClick={() => void run(() => enablePush(channel).then(() => setPushOn(true)), 'Avisos ativados.')}>
               Receber avisos com o app fechado
             </button>
           )}

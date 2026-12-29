@@ -13,7 +13,7 @@ async function bootstrap() {
 
   app.disable('x-powered-by');
   app.set('trust proxy', config.get('TRUST_PROXY_HOPS', { infer: true }));
-  app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }) });
+  app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }), maxAge: 86_400 });
   mkdirSync(UPLOADS_DIR, { recursive: true });
   app.useStaticAssets(UPLOADS_DIR, { prefix: '/uploads/' });
   app.use(rateLimit(config.get('RATE_LIMIT_PER_MINUTE', { infer: true })));
