@@ -3,13 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { openAccount, useAccountSection } from './account-modal';
 import { Address, fetchAddresses, fetchProfile, Profile } from './account-api';
 import { DeliveryZone, fetchDeliveryZones, fetchLoyalty, Fulfillment, placeOrder } from './orders-api';
+import { saveLines } from './cart-lines';
 import { useAction } from './use-action';
 import { useCoupon } from './use-coupon';
 import { useDeliveryQuote } from './use-delivery-quote';
 
 const messages: [RegExp, string][] = [
   [/Store closed/, 'A loja está fechada no momento.'],
-  [/Unavailable/, 'Um item esgotou. Revise o carrinho.'],
+  [/unavailable/i, 'Um item esgotou. Revise o carrinho.'],
+  [/Invalid sides/, 'Um acompanhamento acabou. Revise o carrinho.'],
   [/Price changed/, 'Os preços mudaram. Confira o total e tente de novo.'],
   [/Coupon/, 'Esse cupom não vale mais. Remova ou troque o cupom.'],
   [/Too many pending/, 'Você já tem 3 pedidos aguardando pagamento. Cancele um para continuar.'],
@@ -20,7 +22,7 @@ const messages: [RegExp, string][] = [
   [/neighborhood/, 'Ainda não entregamos nesse bairro. Escolha retirada.'],
 ];
 
-export const useCheckout = (itemsTotalCents: number, onlineEnabled: boolean, settled: () => Promise<unknown>) => {
+export const useCheckout = (itemsTotalCents: number, onlineEnabled: boolean, syncCart: () => Promise<unknown>) => {
   const [observation, setObservation] = useState('');
   const [fulfillment, setFulfillment] = useState<Fulfillment>('pickup');
   const [prefersReceipt, setPrefersReceipt] = useState(false);
@@ -55,7 +57,7 @@ export const useCheckout = (itemsTotalCents: number, onlineEnabled: boolean, set
     void enablePush().catch(() => null);
     return action.run(async () => {
       try {
-        await settled();
+        await syncCart();
         await placeOrder({
           observation,
           couponCode: coupon.coupon?.code ?? null,
@@ -76,6 +78,7 @@ export const useCheckout = (itemsTotalCents: number, onlineEnabled: boolean, set
       }
       if (couponWins) coupon.clear();
       else setData((current) => current && { ...current, rewardCents: 0 });
+      saveLines([]);
       openAccount('pedidos');
       setObservation('');
       idempotencyKey.current = crypto.randomUUID();

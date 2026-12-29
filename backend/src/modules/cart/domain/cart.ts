@@ -10,6 +10,19 @@ export const cartItemSchema = z.object({
   observation: z.string().trim().max(140).nullish(),
 });
 
+export const cartLinesSchema = z
+  .array(cartItemSchema.omit({ cartId: true }).extend({ quantity: z.number().int().min(1).max(99) }))
+  .min(1)
+  .max(100)
+  .refine((lines) => new Set(lines.map((line) => line.productId)).size === lines.length, 'Repeated product');
+
+export interface NewCartItem {
+  productId: string;
+  quantity: number;
+  notes: string | null;
+  observation: string | null;
+}
+
 export interface CartProduct {
   name: string;
   priceCents: number;

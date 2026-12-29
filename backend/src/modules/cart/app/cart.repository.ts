@@ -1,4 +1,4 @@
-import { CartProduct, StoredCart } from '../domain/cart.js';
+import { CartProduct, NewCartItem, StoredCart } from '../domain/cart.js';
 
 export abstract class CartRepository {
   abstract create(userId: string | null): Promise<string>;
@@ -8,6 +8,8 @@ export abstract class CartRepository {
   abstract find(id: string): Promise<StoredCart | null>;
   abstract findProduct(id: string): Promise<CartProduct | null>;
   abstract sideNames(): Promise<string[]>;
+  abstract sidesLimits(productIds: string[]): Promise<Map<string, number>>;
+  abstract replaceItems(cartId: string, items: NewCartItem[]): Promise<void>;
   abstract saveItem(
     cartId: string,
     productId: string,
