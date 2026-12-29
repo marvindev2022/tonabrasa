@@ -147,6 +147,7 @@ model Order {
   rating           Int?
   codeConfirmed    Boolean              @default(false) @map("code_confirmed")
   observation      String?
+  cancelReason     String?              @map("cancel_reason")
   couponCode       String?              @map("coupon_code")
   paymentMethod    String?              @map("payment_method")
   idempotencyKey   String               @unique @map("idempotency_key") @db.Uuid

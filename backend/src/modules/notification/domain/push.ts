@@ -45,13 +45,15 @@ interface AlertedOrder {
   fulfillment: string;
   runId: string | null;
   deliveryIssue: string | null;
+  cancelReason?: string | null;
   run: { courierId: string } | null;
 }
 
 export const alertsFor = (order: AlertedOrder, event: string, by: Actor) => {
   if (order.channel !== 'online') return [];
   const alert = (audience: string, body: string) => ({ audience, orderId: order.id, title: `Pedido ${order.number}`, body });
-  const customer = by !== 'customer' && messages[event] ? [alert(order.userId, messages[event])] : [];
+  const reason = event === 'cancelled' && order.cancelReason ? ` Motivo: ${order.cancelReason}` : '';
+  const customer = by !== 'customer' && messages[event] ? [alert(order.userId, `${messages[event]}${reason}`)] : [];
   const store = [
     event === 'new' && 'Pedido novo.',
     event === 'cancelled' && by === 'customer' && 'O cliente cancelou o pedido.',

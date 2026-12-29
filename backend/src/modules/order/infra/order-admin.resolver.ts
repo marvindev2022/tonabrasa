@@ -27,10 +27,11 @@ export class OrderAdminResolver {
     @Args('code', { type: () => String, nullable: true }) code: string | null,
     @Args('withoutCode', { type: () => Boolean, nullable: true }) withoutCode: boolean | null,
     @Args('byStore', { type: () => Boolean, nullable: true }) byStore: boolean | null,
+    @Args('reason', { type: () => String, nullable: true }) reason: string | null,
     @ViewerRole() role: string,
   ) {
     if (withoutCode && role !== 'store_admin') throw new ForbiddenException('Admin only');
-    const proof = { code, skip: Boolean(withoutCode), byStore: Boolean(byStore) };
+    const proof = { code, skip: Boolean(withoutCode), byStore: Boolean(byStore), reason };
     await this.cards.refundCancelled(id, status);
     const orders = await this.service.advance(id, status, adminId, paymentMethod, proof);
     this.notifications.statusChanged({ orderId: id, status });
