@@ -84,11 +84,11 @@ export class OrderNotifications implements OnModuleDestroy {
     for (const alert of alerts) {
       await this.queue?.add('push', alert, { removeOnComplete: true, removeOnFail: { age: 3600 } });
     }
-    await this.sendWhatsapp(order!, alerts);
+    await this.sendWhatsapp(order!, alerts, status);
   }
 
-  private async sendWhatsapp(order: Parameters<typeof whatsappFor>[0], alerts: Alert[]): Promise<void> {
-    const message = this.whatsapp && whatsappFor(order, alerts);
+  private async sendWhatsapp(order: Parameters<typeof whatsappFor>[0], alerts: Alert[], status: string): Promise<void> {
+    const message = this.whatsapp && whatsappFor(order, alerts, status);
     if (!message) return;
     const response = await fetch(this.whatsapp!.url, {
       method: 'POST',
