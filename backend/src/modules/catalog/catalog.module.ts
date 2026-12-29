@@ -13,6 +13,7 @@ import { UploadController } from './infra/upload.controller.js';
 
 @Module({
   controllers: [UploadController],
+  exports: [MenuService],
   providers: [
     CategoryResolver,
     MenuResolver,

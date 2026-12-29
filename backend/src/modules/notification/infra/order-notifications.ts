@@ -6,6 +6,7 @@ import { Env } from '../../../config/env.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { parse } from '../../../shared/validation/parse.js';
 import { Actor, alertsFor, audiencesFor, subscriptionSchema } from '../domain/push.js';
+import { whatsappFor } from '../domain/whatsapp.js';
 
 const MAX_SUBSCRIPTIONS = 10;
 
@@ -24,12 +25,16 @@ export class OrderNotifications implements OnModuleDestroy {
   private readonly logger = new Logger(OrderNotifications.name);
   private readonly queue?: Queue<Alert>;
   private readonly worker?: Worker<Alert>;
+  private readonly whatsapp?: { url: string; token: string };
   readonly publicKey: string | null;
 
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService<Env, true>,
   ) {
+    const url = config.get('WHATSAPP_WEBHOOK_URL', { infer: true });
+    const token = config.get('WHATSAPP_WEBHOOK_TOKEN', { infer: true });
+    if (url && token) this.whatsapp = { url, token };
     const publicKey = config.get('VAPID_PUBLIC_KEY', { infer: true });
     const privateKey = config.get('VAPID_PRIVATE_KEY', { infer: true });
     this.publicKey = publicKey && privateKey ? publicKey : null;
@@ -79,6 +84,19 @@ export class OrderNotifications implements OnModuleDestroy {
     for (const alert of alerts) {
       await this.queue?.add('push', alert, { removeOnComplete: true, removeOnFail: { age: 3600 } });
     }
+    await this.sendWhatsapp(order!, alerts);
+  }
+
+  private async sendWhatsapp(order: Parameters<typeof whatsappFor>[0], alerts: Alert[]): Promise<void> {
+    const message = this.whatsapp && whatsappFor(order, alerts);
+    if (!message) return;
+    const response = await fetch(this.whatsapp!.url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-webhook-token': this.whatsapp!.token },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) this.logger.warn(`WhatsApp webhook answered ${response.status}`);
   }
 
   private audiences(channel: string, role: unknown, userId: string): string[] {
