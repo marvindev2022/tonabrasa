@@ -46,11 +46,11 @@ const setup = () => {
     { get: () => undefined } as never,
   );
   const say = async (...messages: string[]) => {
-    let answer = '';
+    let answer: string | null = '';
     for (const message of messages) answer = await chat.reply('54999990000', message);
     return answer;
   };
-  return { say, orders, notifications };
+  return { chat, say, orders, notifications };
 };
 
 const UNTIL_PAYMENT = ['oi', '1', '1', '2', '1', '2', 'Ana', '1', '95000000', '120 apto 3'];
@@ -76,6 +76,13 @@ describe('WhatsApp ordering', () => {
     const { say, orders } = setup();
     orders.place.mockRejectedValue(new ConflictException('Store closed'));
     expect(await say(...UNTIL_PAYMENT, '1', '1')).toContain('A loja está fechada');
+  });
+
+  it('stops answering a number that floods the chat', async () => {
+    const { chat, say } = setup();
+    await say(...Array<string>(20).fill('oi'));
+    expect(await chat.reply('54999990000', 'oi')).toBeNull();
+    expect(await chat.reply('54988880000', 'oi')).toContain('cardápio');
   });
 
   it('reads only direct messages from the customer', () => {

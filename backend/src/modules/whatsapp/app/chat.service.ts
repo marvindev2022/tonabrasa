@@ -13,6 +13,8 @@ import { money, numbered, pick, pickMany, problemText, STATUS_TEXT, userIdOf } f
 import { ZipAddress, ZipCodes } from './zip-code.js';
 
 const SESSION_MS = 60 * 60 * 1000;
+const WINDOW_MS = 60_000;
+const MESSAGES_PER_WINDOW = 20;
 
 interface Draft {
   categoryId?: string;
@@ -66,6 +68,8 @@ export class ChatService {
   // ponytail: conversations live in memory and reset on restart; move to Redis if the API runs on more than one instance
   private readonly sessions = new Map<string, Session>();
   private readonly queues = new Map<string, Promise<string>>();
+  private readonly received = new Map<string, number>();
+  private windowEnd = 0;
 
   constructor(
     private readonly menu: MenuService,
@@ -79,11 +83,22 @@ export class ChatService {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
-  reply(phone: string, text: string): Promise<string> {
+  reply(phone: string, text: string): Promise<string | null> {
+    if (this.flooding(phone)) return Promise.resolve(null);
     const next = (this.queues.get(phone) ?? Promise.resolve('')).then(() => this.handle(phone, text.trim()));
     this.queues.set(phone, next);
     void next.finally(() => this.queues.get(phone) === next && this.queues.delete(phone));
     return next;
+  }
+
+  private flooding(phone: string): boolean {
+    if (Date.now() >= this.windowEnd) {
+      this.received.clear();
+      this.windowEnd = Date.now() + WINDOW_MS;
+    }
+    const count = (this.received.get(phone) ?? 0) + 1;
+    this.received.set(phone, count);
+    return count > MESSAGES_PER_WINDOW;
   }
 
   private async handle(phone: string, text: string): Promise<string> {

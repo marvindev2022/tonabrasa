@@ -13,6 +13,8 @@ services:
       N8N_WEBHOOK_URL: http://localhost:5010/
       GENERIC_TIMEZONE: America/Sao_Paulo
       N8N_DIAGNOSTICS_ENABLED: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "24"
     volumes:
       - n8n_data:/home/node/.n8n
 

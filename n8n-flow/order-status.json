@@ -2,7 +2,7 @@
   "id": "orderStatusWa001",
   "name": "Order status to WhatsApp",
   "active": false,
-  "settings": { "executionOrder": "v1", "saveDataSuccessExecution": "none" },
+  "settings": { "executionOrder": "v1", "saveDataSuccessExecution": "none", "saveDataErrorExecution": "none" },
   "nodes": [
     {
       "id": "receive",
