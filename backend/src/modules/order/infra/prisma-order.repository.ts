@@ -8,7 +8,7 @@ import { businessDay, restockDaily } from '../../../shared/database/daily-stock.
 import { logStock } from '../../../shared/database/stock-log.js';
 import { findUsableCoupon } from '../../coupon/infra/usable-coupon.js';
 import { loyaltyOf } from '../domain/loyalty.js';
-import { discountOf, loyaltyDiscountOf, subtotalOf, totalOf } from '../domain/pricing.js';
+import { discountOf, subtotalOf, totalOf } from '../domain/pricing.js';
 import { PrismaService } from '../../../shared/database/prisma.service.js';
 import { contentsOf, costOf, effectivePrice } from '../../catalog/domain/product.js';
 import { OrderRepository } from '../app/order.repository.js';
@@ -225,7 +225,7 @@ export class PrismaOrderRepository extends OrderRepository {
     if (!phone) return 0;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${phone}))`;
     const { rewardCents } = await this.loyaltyIn(tx, { customerPhone: phone, channel: 'counter' });
-    return loyaltyDiscountOf(rewardCents, subtotalCents);
+    return discountOf(subtotalCents, rewardCents).discountCents;
   }
 
   confirmCardPayment(orderId: string, paymentIntent: string): Promise<boolean> {

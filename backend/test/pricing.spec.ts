@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   discountOf,
-  loyaltyDiscountOf,
   subtotalOf,
   totalOf,
 } from '../src/modules/order/domain/pricing.js';
@@ -23,8 +22,8 @@ describe('pricing', () => {
   });
 
   it('caps the loyalty reward at the subtotal', () => {
-    expect(loyaltyDiscountOf(3000, 2000)).toBe(2000);
-    expect(loyaltyDiscountOf(3000, 4000)).toBe(3000);
+    expect(discountOf(2000, 3000).discountCents).toBe(2000);
+    expect(discountOf(4000, 3000).discountCents).toBe(3000);
   });
 
   it('applies the loyalty reward when there is no coupon', () => {
