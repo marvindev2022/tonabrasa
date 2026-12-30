@@ -1,14 +1,17 @@
-import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { Env } from '../../../config/env.js';
 import { nextStatuses } from '../domain/order.js';
+import { isPaidInFull } from '../domain/payment.js';
 import { OrderRepository } from './order.repository.js';
 
 export const STRIPE = Symbol('stripe');
 
 @Injectable()
 export class CardPaymentService {
+  private readonly logger = new Logger(CardPaymentService.name);
+
   constructor(
     @Inject(STRIPE) private readonly stripe: Stripe | null,
     private readonly orders: OrderRepository,
@@ -48,9 +51,13 @@ export class CardPaymentService {
     const orderId = metadata?.orderId;
     if (!orderId) return;
     const order = await this.orders.find(orderId);
-    const paidInFull = order?.totalCents === amountTotal && currency === 'brl';
-    if (paidInFull && (await this.orders.confirmCardPayment(orderId, String(intent)))) return;
-    if (paidInFull && order && order.status !== 'cancelled' && order.paymentMethod === 'credit') return;
+    if (order && isPaidInFull(order.totalCents, amountTotal, currency)) {
+      if (await this.orders.confirmCardPayment(orderId, String(intent))) return;
+      const current = await this.orders.find(orderId);
+      if (current && current.status !== 'cancelled' && current.paymentMethod === 'credit') return;
+    } else {
+      this.logger.warn(`Refunding card payment of order ${orderId}: paid ${amountTotal} ${currency}, expected ${order?.totalCents} brl`);
+    }
     await this.stripe.refunds.create({ payment_intent: String(intent) }, { idempotencyKey: `refund-${id}` });
   }
 

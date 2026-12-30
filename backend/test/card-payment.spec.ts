@@ -12,10 +12,11 @@ const setup = (confirmed: boolean, status = 'cancelled', paymentMethod: string |
   };
   const stripe = { webhooks: { constructEvent: () => event }, refunds: { create: refund } };
   const confirm = vi.fn(async () => confirmed);
-  const orders = { confirmCardPayment: confirm, find: async () => ({ status, paymentMethod, totalCents: 1000 }) };
+  const find = vi.fn(async () => ({ status, paymentMethod, totalCents: 1000 }));
+  const orders = { confirmCardPayment: confirm, find };
   const config = new ConfigService({ STRIPE_WEBHOOK_SECRET: 'secret' });
   const service = new CardPaymentService(stripe as never, orders as never, config as never);
-  return { refund, confirm, receive: () => service.receive(Buffer.from(''), 'signature') };
+  return { refund, confirm, find, receive: () => service.receive(Buffer.from(''), 'signature') };
 };
 
 const cancel = async (status: string, cardPaymentIntent: string | null) => {
@@ -39,6 +40,13 @@ describe('card payment webhook', () => {
       await receive();
       expect(refund).toHaveBeenCalledWith({ payment_intent: 'pi_1' }, { idempotencyKey: 'refund-cs_1' });
     }
+  });
+
+  it('keeps a payment confirmed by a concurrent delivery of the same event', async () => {
+    const { receive, refund, find } = setup(false, 'paid', 'credit');
+    find.mockResolvedValueOnce({ status: 'pending_payment', paymentMethod: null, totalCents: 1000 });
+    await receive();
+    expect(refund).not.toHaveBeenCalled();
   });
 
   it('refunds without confirming a payment that differs from the order total or currency', async () => {
