@@ -96,6 +96,7 @@ export const completeSignIn = async (search: string): Promise<boolean> => {
 export const forgetSession = () => {
   dropSession();
   storage.saveCartId(null);
+  storage.saveCartLines(null);
   window.location.assign('/');
 };
 

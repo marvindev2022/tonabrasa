@@ -16,7 +16,7 @@ import { PrismaOrderRepository } from './infra/prisma-order.repository.js';
 
 @Module({
   imports: [StoreModule, NotificationModule],
-  exports: [OrderService, RouteMap],
+  exports: [OrderService, CardPaymentService, RouteMap],
   controllers: [StripeController],
   providers: [
     CardPaymentService,

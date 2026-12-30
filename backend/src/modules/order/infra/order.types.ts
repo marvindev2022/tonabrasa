@@ -53,6 +53,9 @@ export class OrderItemType {
 
 @ObjectType('Order')
 export class OrderType {
+  @Field(() => String, { nullable: true })
+  cancelReason?: string | null;
+
   @Field(() => ID)
   id!: string;
 

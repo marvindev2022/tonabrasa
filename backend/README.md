@@ -43,4 +43,4 @@ Em produção são obrigatórias `REDIS_URL`, `TRUST_PROXY_HOPS` e `PUBLIC_URL`.
 
 ## Ainda não tem
 
-Pagamento e escolha do banco por loja.
+Pix e escolha do banco por loja.

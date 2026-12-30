@@ -80,16 +80,6 @@ export const claimCart = async (cartId: string | null) =>
     )
   ).claimCart;
 
-export const setCartItem = async (input: {
-  cartId: string | null;
-  productId: string;
-  quantity: number;
-  sides?: string[];
-  observation?: string;
-}) =>
-  (
-    await request<{ setCartItem: Cart }>(
-      `mutation ($input: SetCartItemInput!) { setCartItem(input: $input) { ${CART} } }`,
-      { input },
-    )
-  ).setCartItem;
+export const replaceCart = async (
+  items: { productId: string; quantity: number; sides: string[]; observation: string | null }[],
+) => request('mutation ($items: [CartLineInput!]!) { replaceCart(items: $items) }', { items });

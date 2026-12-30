@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { parse } from '../../../shared/validation/parse.js';
 import {
+  cancelReasonSchema,
   nextStatuses,
   findZone,
   isRelease,
@@ -129,12 +130,13 @@ export class OrderService {
     status: string,
     adminId: string | null,
     payment: string | null,
-    proof: { code: string | null; skip: boolean; byStore?: boolean } = { code: null, skip: false },
+    proof: { code: string | null; skip: boolean; byStore?: boolean; reason?: string | null } = { code: null, skip: false },
   ) {
     const to = parse(orderStatusSchema, status);
     const order = await this.orders.find(parse(orderIdSchema, id));
     const paying = to === 'paid' || (to === 'completed' && order?.payOnReceipt);
     const paymentMethod = paying ? parse(paymentMethodSchema, payment) : null;
+    const reason = to === 'cancelled' && proof.reason ? parse(cancelReasonSchema, proof.reason) : null;
     const allowed = order && nextStatuses(order.status, order.fulfillment).includes(to);
     if (allowed && isRelease(to)) await this.keepQueue(order.id);
     if (allowed && to === 'out_for_delivery') this.confirmPickup(order, proof);
@@ -142,6 +144,7 @@ export class OrderService {
     if (!allowed || !(await this.orders.advance(order, to, required(adminId), paymentMethod, codeConfirmed))) {
       throw new ConflictException('Status change not allowed');
     }
+    if (reason) await this.orders.saveCancelReason(order.id, reason);
     return this.storeOrders();
   }
 
