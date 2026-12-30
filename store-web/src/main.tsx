@@ -6,18 +6,13 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app';
 import { Toaster } from './components/toaster';
 import { accountLink, AccountSection, cartLink } from './features/account-modal';
-import { claimCart } from './features/api';
+import { readLines } from './features/cart-lines';
 import { completeSignIn } from './features/session';
-import { storage } from './features/storage';
 import './styles.css';
 
 const finishSignIn = async (): Promise<string> => {
   const signedIn = await completeSignIn(window.location.search).catch(() => false);
-  if (signedIn) {
-    const cart = await claimCart(storage.cartId()).catch(() => null);
-    if (cart) storage.saveCartId(cart.id);
-  }
-  window.history.replaceState(null, '', signedIn && storage.cartId() ? `/${cartLink}` : '/');
+  window.history.replaceState(null, '', signedIn && readLines().length ? `/${cartLink}` : '/');
   return '/';
 };
 

@@ -11,7 +11,7 @@ import { Store } from '../features/use-store';
 const Thumbnail = ({ url, name }: { url?: string | null; name: string }) =>
   url ? <img src={url} alt={name} /> : null;
 
-export const CartModal = ({ menu, cart, changeQuantity, chooseSides, observe, settled }: Store) => {
+export const CartModal = ({ menu, cart, changeQuantity, chooseSides, observe, syncCart }: Store) => {
   const products = menu?.flatMap((category) => category.products) ?? [];
   const items = cart?.items ?? [];
   const sideOptions = (menu ?? [])
@@ -93,7 +93,7 @@ export const CartModal = ({ menu, cart, changeQuantity, chooseSides, observe, se
             <Checkout
               itemsTotalCents={cart?.totalCents ?? 0}
               blocked={items.some((item) => !item.available)}
-              settled={settled}
+              syncCart={syncCart}
             />
           ) : (
             <aside className="summary">

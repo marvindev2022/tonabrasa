@@ -5,6 +5,7 @@ import { CustomerResolver } from './infra/customer.resolver.js';
 import { PrismaCustomerRepository } from './infra/prisma-customer.repository.js';
 
 @Module({
+  exports: [CustomerService],
   providers: [
     CustomerResolver,
     CustomerService,

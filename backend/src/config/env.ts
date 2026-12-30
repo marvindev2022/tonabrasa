@@ -11,6 +11,8 @@ const schema = z.object({
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STORE_WEB_URL: z.string().optional(),
+  WHATSAPP_WEBHOOK_URL: z.string().optional(),
+  WHATSAPP_WEBHOOK_TOKEN: z.string().optional(),
   VAPID_SUBJECT: z.string().default('mailto:nao-responda@localhost.localdomain'),
   AUTH_PUBLIC_KEY: z.base64().transform((value) => Buffer.from(value, 'base64').toString('utf8')),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),

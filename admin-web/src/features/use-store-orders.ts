@@ -13,7 +13,7 @@ const notifyOrder = (number: number) => {
 export const useStoreOrders = () => {
   const [orders, setOrders] = useState<StoreOrder[] | null>(null);
   const [soundOn, setSoundOn] = useState(localStorage.getItem(SOUND) === 'on');
-  const [locked, setLocked] = useState(() => !navigator.userActivation.hasBeenActive);
+  const [locked, setLocked] = useState(true);
   const lastSeen = useRef<number | null>(null);
 
   useEffect(() => {
@@ -36,11 +36,8 @@ export const useStoreOrders = () => {
 
   useEffect(() => {
     if (!soundOn) return;
-    const unlock = () => {
-      unlockSound();
-      setLocked(false);
-    };
-    if (navigator.userActivation.hasBeenActive) unlock();
+    const unlock = () => void unlockSound().then(() => setLocked(false));
+    unlock();
     window.addEventListener('click', unlock, { once: true });
     return () => window.removeEventListener('click', unlock);
   }, [soundOn]);

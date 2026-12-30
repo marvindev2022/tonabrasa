@@ -37,10 +37,10 @@ const open = (message: string, confirmLabel: string, input?: HTMLInputElement): 
 
 export const confirmDialog = (message: string, confirmLabel = 'Confirmar') => open(message, confirmLabel);
 
-export const promptDialog = async (message: string, initial = ''): Promise<string | null> => {
+export const promptDialog = async (message: string, initial = '', confirmLabel = 'Salvar', maxLength = 60): Promise<string | null> => {
   const input = element('input', 'ask-input');
   input.value = initial;
   input.required = true;
-  input.maxLength = 60;
-  return (await open(message, 'Salvar', input)) ? input.value.trim() : null;
+  input.maxLength = maxLength;
+  return (await open(message, confirmLabel, input)) ? input.value.trim() : null;
 };

@@ -11,6 +11,7 @@ import { OrderModule } from './modules/order/order.module.js';
 import { StockModule } from './modules/stock/stock.module.js';
 import { StoreModule } from './modules/store/store.module.js';
 import { CouponModule } from './modules/coupon/coupon.module.js';
+import { WhatsappModule } from './modules/whatsapp/whatsapp.module.js';
 import { CashModule } from './modules/cash/cash.module.js';
 import { HealthResolver } from './modules/health/health.resolver.js';
 import { DatabaseModule } from './shared/database/database.module.js';
@@ -49,6 +50,7 @@ import { noAliases } from './shared/graphql/no-aliases.js';
     StoreModule,
     CashModule,
     CouponModule,
+    WhatsappModule,
   ],
   providers: [HealthResolver],
 })

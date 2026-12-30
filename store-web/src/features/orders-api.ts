@@ -1,5 +1,6 @@
-import { request, setCartItem } from './api';
-import { storage } from './storage';
+import { fetchMenu, request } from './api';
+import { readLines, saveLines } from './cart-lines';
+import { changeLine, priceLines } from './local-cart';
 
 export type Fulfillment = 'delivery' | 'pickup';
 
@@ -31,6 +32,7 @@ export interface Order {
   createdAt: string;
   items: { productId: string; productName: string; quantity: number; unitPriceCents: number; notes: string | null; observation: string | null }[];
   observation: string | null;
+  cancelReason: string | null;
   rating: number | null;
 }
 
@@ -47,7 +49,7 @@ export interface NewOrder {
 }
 
 const ORDER =
-  'rating pixCode cardAvailable deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
+  'cancelReason rating pixCode cardAvailable deliveryCode id number fulfillment address status deliveryFeeCents discountCents couponCode payOnReceipt totalCents expiresAt createdAt observation items { productId productName quantity unitPriceCents notes observation }';
 
 export const fetchDeliveryQuote = async (addressId: string) =>
   (
@@ -88,16 +90,18 @@ export const cancelOrder = async (id: string) =>
   ).cancelOrder;
 
 export const orderAgain = async ({ items }: Order): Promise<number> => {
+  const menu = await fetchMenu();
+  let lines = readLines();
   let added = 0;
   for (const { productId, quantity } of items) {
-    try {
-      const cart = await setCartItem({ cartId: storage.cartId(), productId, quantity });
-      storage.saveCartId(cart.id);
+    const current = lines.find((line) => line.productId === productId)?.quantity ?? 0;
+    const next = changeLine(lines, menu, productId, quantity - current).lines;
+    if (next.some((line) => line.productId === productId) && priceLines(next, menu).items.find((item) => item.productId === productId)?.available) {
+      lines = next;
       added += 1;
-    } catch {
-      continue;
     }
   }
+  saveLines(lines);
   return added;
 };
 

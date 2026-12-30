@@ -121,6 +121,10 @@ export class PrismaOrderRepository extends OrderRepository {
     }
   }
 
+  async saveCancelReason(orderId: string, reason: string): Promise<void> {
+    await this.prisma.order.update({ where: { id: orderId }, data: { cancelReason: reason } });
+  }
+
   async listAll() {
     const newest = { include: withItems, orderBy: { number: 'desc' } } as const;
     const [open, finished] = await Promise.all([

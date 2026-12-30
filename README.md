@@ -19,7 +19,9 @@ A loja pequena de comida costuma escolher entre pagar porcentagem por venda em u
 
 ## O que faz
 
-**Cliente:** cardápio ao vivo, carrinho, retirada ou entrega, pagamento na hora de receber ou com cartão pela Stripe (opcional), acompanhamento por status com notificação do navegador, código de confirmação na entrega, programa de fidelidade, combos e cortes vendidos por peso.
+**Cliente:** cardápio ao vivo, carrinho, retirada ou entrega, pagamento na hora de receber ou com cartão pela Stripe (opcional), acompanhamento por status com notificação do navegador e aviso por WhatsApp, carrinho salvo no aparelho, código de confirmação na entrega, programa de fidelidade, combos e cortes vendidos por peso.
+
+**WhatsApp (opcional):** pedido montado no chat, com pagamento no recebimento ou link de cartão, por um número separado do que envia os avisos. Montagem em [n8n-flow](n8n-flow/README.md).
 
 **Loja:** quadro de pedidos com arrastar e soltar, venda de balcão, caixa, estoque, cardápio, promoções, custos e preço de venda, relatórios e perfis de administrador e funcionário.
 
@@ -36,6 +38,7 @@ flowchart LR
   login --> auth[auth · REST]
   api --> db[(PostgreSQL)]
   auth --> db
+  api <--> n8n[n8n + Evolution API] <--> whats[WhatsApp]
   api --> redis[(Redis · BullMQ)]
   auth --> redis
 ```
@@ -48,6 +51,7 @@ flowchart LR
 | `admin-web` | Painel da loja | 5174 |
 | `auth-web` | Telas de login | 5175 |
 | `courier-web` | App do entregador | 5176 |
+| `n8n-flow` | Fluxos do WhatsApp (n8n, Evolution API) | 5010 e 8085 |
 
 O backend separa `domain` (regras sem framework), `app` (casos de uso) e `infra` (GraphQL, banco, filas).
 
@@ -105,7 +109,8 @@ Teto observado: cerca de 400 cardápios e 30 pedidos por segundo, sem erros.
 - Pagamento com cartão só aparece com as chaves da Stripe configuradas no backend (`STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET`); usado em modo de teste.
 - O andamento do pedido é atualizado por consulta periódica; só a abertura e o fechamento da loja chegam na hora, por subscription.
 - Sem testes de navegador no repositório.
-- Uma loja por instalação do backend; ainda não publicado.
+- Uma loja por instalação do backend.
+- WhatsApp por conexão não oficial (QR code); o n8n e a Evolution ainda rodam em máquina local, e os avisos só saem com ela ligada. O número de pedidos pelo chat ainda não foi conectado.
 - Poucos testes nos fronts `store-web` e `auth-web`.
 
 ## Operação

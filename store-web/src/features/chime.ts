@@ -5,7 +5,7 @@ let context: AudioContext | null = null;
 
 export const unlockSound = () => {
   context ??= new AudioContext();
-  void context.resume();
+  return context.resume();
 };
 
 export const playChime = () => {

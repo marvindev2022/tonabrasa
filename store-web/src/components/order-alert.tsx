@@ -24,7 +24,7 @@ const storedDismissals = (): string[] => JSON.parse(sessionStorage.getItem(DISMI
 const announce = (order: Order, previous: string | undefined) => {
   if (!previous || previous === order.status) return;
   if (order.status === 'completed') showToast('success', `Pedido ${order.number} concluído. Bom apetite!`);
-  if (order.status === 'cancelled') showToast('error', `O pedido ${order.number} foi cancelado.`);
+  if (order.status === 'cancelled') showToast('error', `O pedido ${order.number} foi cancelado.${order.cancelReason ? ` ${order.cancelReason}` : ''}`);
   playChime();
   navigator.vibrate?.([200, 100, 200]);
 };

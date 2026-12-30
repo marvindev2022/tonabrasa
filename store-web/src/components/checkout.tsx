@@ -8,13 +8,13 @@ import { CouponField } from './coupon-field';
 interface CheckoutProps {
   itemsTotalCents: number;
   blocked: boolean;
-  settled: () => Promise<unknown>;
+  syncCart: () => Promise<unknown>;
 }
 
-export const Checkout = ({ itemsTotalCents, blocked, settled }: CheckoutProps) => {
+export const Checkout = ({ itemsTotalCents, blocked, syncCart }: CheckoutProps) => {
   const info = useStoreInfo();
   const onlineMethods = [info?.cardEnabled && 'cartão', info?.pixEnabled && 'Pix'].filter(Boolean).join(' ou ');
-  const checkout = useCheckout(itemsTotalCents, Boolean(onlineMethods), settled);
+  const checkout = useCheckout(itemsTotalCents, Boolean(onlineMethods), syncCart);
   const delivery = checkout.fulfillment === 'delivery';
 
   return (

@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { parse } from '../../../shared/validation/parse.js';
-import { canSell, Cart, cartIdSchema, cartItemSchema, priceCart, StoredCart } from '../domain/cart.js';
+import { canSell, Cart, cartIdSchema, cartItemSchema, cartLinesSchema, priceCart, StoredCart } from '../domain/cart.js';
 import { CartRepository } from './cart.repository.js';
 
 @Injectable()
@@ -34,6 +34,24 @@ export class CartService {
     else await this.carts.removeItem(id, productId);
 
     return this.priced(id, viewerId);
+  }
+
+  async replace(input: unknown, viewerId: string | null): Promise<boolean> {
+    if (!viewerId) throw new UnauthorizedException('Login required');
+    const lines = parse(cartLinesSchema, input);
+    const limits = await this.carts.sidesLimits(lines.map((line) => line.productId));
+    const offered = await this.carts.sideNames();
+    const items = lines.map(({ productId, quantity, sides, observation }) => {
+      const limit = limits.get(productId);
+      if (limit === undefined) throw new BadRequestException('Product unavailable');
+      const chosen = sides ?? [];
+      if (chosen.length > limit || !chosen.every((side) => offered.includes(side))) {
+        throw new BadRequestException('Invalid sides');
+      }
+      return { productId, quantity, notes: chosen.join(', ') || null, observation: observation || null };
+    });
+    await this.carts.replaceItems(await this.openCart(viewerId), items);
+    return true;
   }
 
   async claim(cartId: string | null, viewerId: string | null): Promise<Cart | null> {

@@ -11,6 +11,8 @@ export const paymentMethodSchema = z.enum(['cash', 'pix', 'debit', 'credit']);
 
 export const MAX_ORDERS_PER_HOUR = 10;
 
+export const cancelReasonSchema = z.string().trim().min(1).max(140);
+
 const NAME = /^(?:[\p{L}\p{M}\p{N}' ’-]|\.(?= |$))*$/u;
 const customerName = z.string().trim().max(80).regex(NAME, 'Invalid name');
 
@@ -124,6 +126,7 @@ export interface Order {
   payOnReceipt: boolean;
   totalCents: number;
   observation: string | null;
+  cancelReason?: string | null;
   deliveryCode: string | null;
   codeConfirmed: boolean;
   expiresAt: Date;
